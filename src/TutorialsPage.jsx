@@ -42,6 +42,10 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
         // Always try to load pending tutorials (API will filter based on permissions)
         try {
           const pending = await tutorialAPI.getPending(currentUser.id, teamId)
+          console.log('Pending tutorials:', pending)
+          console.log('Current user ID:', currentUser.id)
+          console.log('Team ID:', teamId)
+          console.log('Is Admin:', adminStatus)
           setPendingTutorials(pending)
         } catch (error) {
           console.error('Bekleyen eğitimler yüklenemedi:', error)
@@ -174,40 +178,46 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Pending Tutorials (Admin/Team Owner) */}
-        {pendingTutorials.length > 0 && (
+        {currentUser && (isAdmin || teamId) && (
           <div className="mb-8 bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
               <Check className="w-6 h-6 mr-2 text-yellow-600" />
               Onay Bekleyen Eğitimler ({pendingTutorials.length})
             </h2>
-            <div className="space-y-3">
-              {pendingTutorials.map(tutorial => (
-                <div key={tutorial.id} className="bg-white p-4 rounded-lg shadow-sm flex items-center justify-between">
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-gray-900">{tutorial.title}</h3>
-                    <p className="text-sm text-gray-600">
-                      Oluşturan: {tutorial.creator?.username}
-                    </p>
+            {pendingTutorials.length === 0 ? (
+              <p className="text-gray-600 text-center py-4">
+                Onay bekleyen eğitim yok. Yeni eğitimler oluşturulduğunda burada görünecek.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {pendingTutorials.map(tutorial => (
+                  <div key={tutorial.id} className="bg-white p-4 rounded-lg shadow-sm flex items-center justify-between">
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-gray-900">{tutorial.title}</h3>
+                      <p className="text-sm text-gray-600">
+                        Oluşturan: {tutorial.creator?.username}
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={() => handleApproveTutorial(tutorial.id)}
+                        className="flex items-center space-x-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>Onayla</span>
+                      </button>
+                      <button
+                        onClick={() => handleRejectTutorial(tutorial.id)}
+                        className="flex items-center space-x-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                        <span>Reddet</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <button
-                      onClick={() => handleApproveTutorial(tutorial.id)}
-                      className="flex items-center space-x-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Onayla</span>
-                    </button>
-                    <button
-                      onClick={() => handleRejectTutorial(tutorial.id)}
-                      className="flex items-center space-x-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
-                    >
-                      <X className="w-4 h-4" />
-                      <span>Reddet</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
