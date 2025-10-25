@@ -452,7 +452,7 @@ export const tutorialAPI = {
         type,
         team_id: type === 'team' ? teamId : null,
         created_by: createdBy,
-        status: 'pending'
+        status: 'approved' // Auto-approve for now (COMING SOON: approval system)
       }])
       .select()
       .single()

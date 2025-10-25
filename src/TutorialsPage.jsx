@@ -76,7 +76,7 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
       setNewContent('')
       setSelectedCategories([])
       setShowCreateModal(false)
-      alert('Eğitim oluşturuldu! Onay bekliyor.')
+      alert('Eğitim başarıyla oluşturuldu ve yayınlandı! 🎉')
       loadData()
     } catch (error) {
       alert(error.message)
@@ -177,49 +177,23 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Pending Tutorials (Admin/Team Owner) */}
-        {currentUser && (isAdmin || teamId) && (
-          <div className="mb-8 bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6">
-            <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
-              <Check className="w-6 h-6 mr-2 text-yellow-600" />
-              Onay Bekleyen Eğitimler ({pendingTutorials.length})
+        {/* Coming Soon - Approval System */}
+        <div className="mb-8 bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-200 rounded-xl p-8">
+          <div className="text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-full mb-4">
+              <Check className="w-8 h-8 text-purple-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Onaylama Sistemi
             </h2>
-            {pendingTutorials.length === 0 ? (
-              <p className="text-gray-600 text-center py-4">
-                Onay bekleyen eğitim yok. Yeni eğitimler oluşturulduğunda burada görünecek.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {pendingTutorials.map(tutorial => (
-                  <div key={tutorial.id} className="bg-white p-4 rounded-lg shadow-sm flex items-center justify-between">
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-gray-900">{tutorial.title}</h3>
-                      <p className="text-sm text-gray-600">
-                        Oluşturan: {tutorial.creator?.username}
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => handleApproveTutorial(tutorial.id)}
-                        className="flex items-center space-x-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>Onayla</span>
-                      </button>
-                      <button
-                        onClick={() => handleRejectTutorial(tutorial.id)}
-                        className="flex items-center space-x-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                        <span>Reddet</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <p className="text-lg text-purple-600 font-semibold mb-2">
+              🚀 COMING SOON
+            </p>
+            <p className="text-gray-600 max-w-md mx-auto">
+              Eğitim onaylama sistemi yakında aktif olacak. Şimdilik tüm eğitimler otomatik olarak yayınlanıyor.
+            </p>
           </div>
-        )}
+        </div>
 
         {/* Search and Filter */}
         <div className="mb-6 flex flex-col md:flex-row gap-4">
@@ -351,9 +325,9 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                 </div>
               </div>
 
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                <p className="text-sm text-blue-800">
-                  ℹ️ Eğitiminiz {type === 'general' ? 'admin' : 'takım kurucusu'} tarafından onaylandıktan sonra yayınlanacaktır.
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                <p className="text-sm text-green-800">
+                  ✅ Eğitiminiz oluşturulduktan hemen sonra yayınlanacaktır!
                 </p>
               </div>
 
