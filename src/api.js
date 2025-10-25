@@ -647,6 +647,32 @@ export const tutorialAPI = {
 
     if (error) throw new Error(error.message)
     return { message: 'Eğitim silindi' }
+  },
+
+  // Update tutorial content
+  updateContent: async (tutorialId, content, userId) => {
+    const { data: tutorial } = await supabase
+      .from('tutorials')
+      .select('created_by')
+      .eq('id', tutorialId)
+      .single()
+
+    if (!tutorial) throw new Error('Eğitim bulunamadı')
+
+    if (tutorial.created_by !== userId) {
+      throw new Error('Sadece kendi eğitimlerinizi düzenleyebilirsiniz')
+    }
+
+    const { error } = await supabase
+      .from('tutorials')
+      .update({ 
+        content,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', tutorialId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Eğitim güncellendi' }
   }
 }
 

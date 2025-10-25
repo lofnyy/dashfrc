@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { BookOpen, Plus, ThumbsUp, MessageCircle, Check, X, ArrowLeft, Filter, Search } from 'lucide-react'
 import { tutorialAPI, adminAPI } from './api'
 import TutorialDetailPage from './TutorialDetailPage'
+import RichTextEditor from './RichTextEditor'
 
 export default function TutorialsPage({ currentUser, onBack, type = 'general', teamId = null }) {
   const [tutorials, setTutorials] = useState([])
@@ -305,13 +306,10 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   İçerik *
                 </label>
-                <textarea
+                <RichTextEditor
                   value={newContent}
-                  onChange={(e) => setNewContent(e.target.value)}
-                  placeholder="Eğitim içeriğini buraya yazın..."
-                  rows="10"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                  required
+                  onChange={setNewContent}
+                  placeholder="Eğitim içeriğini buraya yazın... Markdown formatını kullanabilirsiniz!"
                 />
               </div>
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { ArrowLeft, ThumbsUp, MessageCircle, Trash2, Image as ImageIcon, X, Send } from 'lucide-react'
+import { ArrowLeft, ThumbsUp, MessageCircle, Trash2, Image as ImageIcon, X, Send, Edit } from 'lucide-react'
 import { tutorialAPI } from './api'
+import RichTextEditor from './RichTextEditor'
 
 export default function TutorialDetailPage({ tutorial, currentUser, onBack, onDelete }) {
   const [comments, setComments] = useState([])
@@ -11,6 +12,8 @@ export default function TutorialDetailPage({ tutorial, currentUser, onBack, onDe
   const [imageUrl, setImageUrl] = useState('')
   const [imageCaption, setImageCaption] = useState('')
   const [images, setImages] = useState([])
+  const [isEditing, setIsEditing] = useState(false)
+  const [editedContent, setEditedContent] = useState(tutorial.content)
 
   useEffect(() => {
     loadComments()
@@ -83,42 +86,67 @@ export default function TutorialDetailPage({ tutorial, currentUser, onBack, onDe
     }
   }
 
+  const handleSaveEdit = async () => {
+    setLoading(true)
+    try {
+      await tutorialAPI.updateContent(tutorial.id, editedContent, currentUser.id)
+      tutorial.content = editedContent
+      setIsEditing(false)
+      alert('Eğitim güncellendi!')
+    } catch (error) {
+      alert(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const hasLiked = likes.some(l => l.user_id === currentUser?.id)
   const isOwner = tutorial.created_by === currentUser?.id
 
-  // Content'i paragraf ve resimlerle render et
+  // Render markdown content
   const renderContent = () => {
-    const paragraphs = tutorial.content.split('\n\n')
-    const elements = []
+    let html = tutorial.content
 
-    paragraphs.forEach((para, index) => {
-      if (para.trim()) {
-        elements.push(
-          <p key={`p-${index}`} className="text-gray-700 leading-relaxed mb-4">
-            {para}
-          </p>
-        )
+    // Headings
+    html = html.replace(/^### (.*$)/gim, '<h3 class="text-xl font-bold text-gray-900 mt-6 mb-3">$1</h3>')
+    html = html.replace(/^## (.*$)/gim, '<h2 class="text-2xl font-bold text-gray-900 mt-6 mb-4">$1</h2>')
+    html = html.replace(/^# (.*$)/gim, '<h1 class="text-3xl font-bold text-gray-900 mt-6 mb-4">$1</h1>')
+
+    // Bold
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold">$1</strong>')
+    
+    // Italic
+    html = html.replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
+    
+    // Code blocks
+    html = html.replace(/```([\s\S]*?)```/g, '<pre class="bg-gray-900 text-green-400 p-4 rounded-lg overflow-x-auto my-4"><code>$1</code></pre>')
+    
+    // Inline code
+    html = html.replace(/`([^`]+)`/g, '<code class="bg-gray-100 text-red-600 px-2 py-1 rounded text-sm font-mono">$1</code>')
+    
+    // Images
+    html = html.replace(/!\[(.*?)\]\((.*?)\)/g, '<img src="$2" alt="$1" class="w-full rounded-lg shadow-md my-4" />')
+    
+    // Videos (YouTube)
+    html = html.replace(/\[video:(.*?)\]/g, '<div class="relative w-full my-4" style="padding-bottom: 56.25%;"><iframe class="absolute top-0 left-0 w-full h-full rounded-lg" src="https://www.youtube.com/embed/$1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>')
+    
+    // Links
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">$1</a>')
+    
+    // Lists
+    html = html.replace(/^\- (.*$)/gim, '<li class="ml-4">$1</li>')
+    html = html.replace(/^\d+\. (.*$)/gim, '<li class="ml-4">$1</li>')
+    html = html.replace(/(<li.*<\/li>)/s, '<ul class="list-disc list-inside my-2">$1</ul>')
+    
+    // Paragraphs
+    html = html.split('\n\n').map(para => {
+      if (para.trim() && !para.startsWith('<')) {
+        return `<p class="text-gray-700 leading-relaxed mb-4">${para}</p>`
       }
-    })
+      return para
+    }).join('\n')
 
-    // Resimleri içeriğe ekle
-    images.forEach((img, index) => {
-      elements.splice(index * 2 + 1, 0, (
-        <div key={`img-${index}`} className="my-6">
-          <img 
-            src={img.url} 
-            alt={img.caption || 'Tutorial image'} 
-            className="w-full rounded-lg shadow-md"
-            onError={(e) => e.target.style.display = 'none'}
-          />
-          {img.caption && (
-            <p className="text-sm text-gray-600 text-center mt-2 italic">{img.caption}</p>
-          )}
-        </div>
-      ))
-    })
-
-    return elements
+    return html
   }
 
   return (
@@ -134,13 +162,22 @@ export default function TutorialDetailPage({ tutorial, currentUser, onBack, onDe
               <ArrowLeft className="w-6 h-6" />
             </button>
             {isOwner && (
-              <button
-                onClick={handleDelete}
-                className="flex items-center space-x-2 px-4 py-2 bg-red-500 hover:bg-red-600 rounded-lg transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Sil</span>
-              </button>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setIsEditing(!isEditing)}
+                  className="flex items-center space-x-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors"
+                >
+                  <Edit className="w-4 h-4" />
+                  <span>{isEditing ? 'İptal' : 'Düzenle'}</span>
+                </button>
+                <button
+                  onClick={handleDelete}
+                  className="flex items-center space-x-2 px-4 py-2 bg-red-500 hover:bg-red-600 rounded-lg transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Sil</span>
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -175,58 +212,38 @@ export default function TutorialDetailPage({ tutorial, currentUser, onBack, onDe
           </div>
 
           {/* Content */}
-          <div className="prose max-w-none">
-            {renderContent()}
-          </div>
-
-          {/* Add Image Button (Owner only) */}
-          {isOwner && (
-            <div className="mt-6 pt-6 border-t border-gray-200">
-              <button
-                onClick={() => setShowImageUpload(!showImageUpload)}
-                className="flex items-center space-x-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-              >
-                <ImageIcon className="w-5 h-5" />
-                <span>Fotoğraf Ekle</span>
-              </button>
-
-              {showImageUpload && (
-                <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                  <input
-                    type="url"
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="Fotoğraf URL'si (https://...)"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                  <input
-                    type="text"
-                    value={imageCaption}
-                    onChange={(e) => setImageCaption(e.target.value)}
-                    placeholder="Açıklama (opsiyonel)"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={handleAddImage}
-                      className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                    >
-                      Ekle
-                    </button>
-                    <button
-                      onClick={() => setShowImageUpload(false)}
-                      className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
-                    >
-                      İptal
-                    </button>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-2">
-                    💡 İpucu: Imgur, ImgBB gibi ücretsiz resim hosting servisleri kullanabilirsiniz
-                  </p>
-                </div>
-              )}
+          {isEditing ? (
+            <div className="mb-6">
+              <RichTextEditor
+                value={editedContent}
+                onChange={setEditedContent}
+              />
+              <div className="mt-4 flex space-x-2">
+                <button
+                  onClick={handleSaveEdit}
+                  disabled={loading}
+                  className="flex-1 px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors font-medium disabled:opacity-50"
+                >
+                  {loading ? 'Kaydediliyor...' : 'Kaydet'}
+                </button>
+                <button
+                  onClick={() => {
+                    setIsEditing(false)
+                    setEditedContent(tutorial.content)
+                  }}
+                  className="px-6 py-3 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors font-medium"
+                >
+                  İptal
+                </button>
+              </div>
             </div>
+          ) : (
+            <div 
+              className="prose max-w-none"
+              dangerouslySetInnerHTML={{ __html: renderContent() }}
+            />
           )}
+
         </article>
 
         {/* Comments Section */}
