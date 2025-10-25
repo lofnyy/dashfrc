@@ -1,0 +1,351 @@
+import { useState, useEffect } from 'react'
+import { BookOpen, Plus, ThumbsUp, MessageCircle, Check, X, ArrowLeft, Filter, Search } from 'lucide-react'
+import { tutorialAPI, adminAPI } from './api'
+
+export default function TutorialsPage({ currentUser, onBack, type = 'general', teamId = null }) {
+  const [tutorials, setTutorials] = useState([])
+  const [pendingTutorials, setPendingTutorials] = useState([])
+  const [categories, setCategories] = useState([])
+  const [selectedTutorial, setSelectedTutorial] = useState(null)
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState(null)
+  
+  // Form states
+  const [newTitle, setNewTitle] = useState('')
+  const [newContent, setNewContent] = useState('')
+  const [selectedCategories, setSelectedCategories] = useState([])
+
+  useEffect(() => {
+    loadData()
+  }, [type, teamId])
+
+  const loadData = async () => {
+    try {
+      const [tutorialsData, categoriesData] = await Promise.all([
+        tutorialAPI.getAll(type, teamId),
+        tutorialAPI.getCategories()
+      ])
+      
+      setTutorials(tutorialsData)
+      setCategories(categoriesData)
+
+      // Check if admin
+      if (currentUser) {
+        const adminStatus = await adminAPI.isAdmin(currentUser.id)
+        setIsAdmin(adminStatus)
+
+        // Load pending tutorials if admin or team owner
+        if (adminStatus || teamId) {
+          const pending = await tutorialAPI.getPending(currentUser.id, teamId)
+          setPendingTutorials(pending)
+        }
+      }
+    } catch (error) {
+      console.error('Veri yüklenirken hata:', error)
+    }
+  }
+
+  const handleCreateTutorial = async (e) => {
+    e.preventDefault()
+    if (!newTitle.trim() || !newContent.trim()) return
+    setLoading(true)
+
+    try {
+      await tutorialAPI.create(
+        newTitle.trim(),
+        newContent.trim(),
+        type,
+        teamId,
+        currentUser.id,
+        selectedCategories
+      )
+
+      setNewTitle('')
+      setNewContent('')
+      setSelectedCategories([])
+      setShowCreateModal(false)
+      alert('Eğitim oluşturuldu! Onay bekliyor.')
+      loadData()
+    } catch (error) {
+      alert(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleApproveTutorial = async (tutorialId) => {
+    try {
+      await tutorialAPI.approve(tutorialId, currentUser.id)
+      loadData()
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  const handleRejectTutorial = async (tutorialId) => {
+    try {
+      await tutorialAPI.reject(tutorialId, currentUser.id)
+      loadData()
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  const handleLikeTutorial = async (tutorialId) => {
+    try {
+      await tutorialAPI.like(tutorialId, currentUser.id)
+      loadData()
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  const filteredTutorials = tutorials.filter(tutorial => {
+    const matchesSearch = tutorial.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         tutorial.content.toLowerCase().includes(searchQuery.toLowerCase())
+    const matchesCategory = !selectedCategory || tutorial.categories?.includes(selectedCategory)
+    return matchesSearch && matchesCategory
+  })
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={onBack}
+                className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+              >
+                <ArrowLeft className="w-6 h-6" />
+              </button>
+              <div>
+                <h1 className="text-3xl font-bold flex items-center space-x-3">
+                  <BookOpen className="w-8 h-8" />
+                  <span>{type === 'general' ? 'Genel Eğitimler' : 'Takım Eğitimleri'}</span>
+                </h1>
+                <p className="text-blue-100 mt-1">
+                  {type === 'general' 
+                    ? 'Tüm FRC topluluğu için eğitim içerikleri' 
+                    : 'Takımınıza özel eğitim materyalleri'}
+                </p>
+              </div>
+            </div>
+            {currentUser && (
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="flex items-center space-x-2 px-6 py-3 bg-white text-blue-600 rounded-lg hover:bg-blue-50 transition-colors font-medium shadow-lg"
+              >
+                <Plus className="w-5 h-5" />
+                <span>Yeni Eğitim Ekle</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Pending Tutorials (Admin/Team Owner) */}
+        {pendingTutorials.length > 0 && (
+          <div className="mb-8 bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
+              <Check className="w-6 h-6 mr-2 text-yellow-600" />
+              Onay Bekleyen Eğitimler ({pendingTutorials.length})
+            </h2>
+            <div className="space-y-3">
+              {pendingTutorials.map(tutorial => (
+                <div key={tutorial.id} className="bg-white p-4 rounded-lg shadow-sm flex items-center justify-between">
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-gray-900">{tutorial.title}</h3>
+                    <p className="text-sm text-gray-600">
+                      Oluşturan: {tutorial.creator?.username}
+                    </p>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => handleApproveTutorial(tutorial.id)}
+                      className="flex items-center space-x-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Onayla</span>
+                    </button>
+                    <button
+                      onClick={() => handleRejectTutorial(tutorial.id)}
+                      className="flex items-center space-x-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                      <span>Reddet</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Search and Filter */}
+        <div className="mb-6 flex flex-col md:flex-row gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Eğitim ara..."
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+          <div className="flex items-center space-x-2">
+            <Filter className="w-5 h-5 text-gray-600" />
+            <select
+              value={selectedCategory || ''}
+              onChange={(e) => setSelectedCategory(e.target.value ? parseInt(e.target.value) : null)}
+              className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">Tüm Kategoriler</option>
+              {categories.map(cat => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Tutorials Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredTutorials.length === 0 ? (
+            <div className="col-span-full text-center py-16">
+              <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-gray-600 mb-2">Henüz eğitim yok</h3>
+              <p className="text-gray-500">İlk eğitimi sen oluştur!</p>
+            </div>
+          ) : (
+            filteredTutorials.map(tutorial => {
+              const likes = tutorial.likes?.length || 0
+              const hasLiked = tutorial.likes?.some(l => l.user_id === currentUser?.id)
+              
+              return (
+                <div
+                  key={tutorial.id}
+                  className="bg-white rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer overflow-hidden"
+                  onClick={() => setSelectedTutorial(tutorial)}
+                >
+                  <div className="p-6">
+                    <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-2">
+                      {tutorial.title}
+                    </h3>
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                      {tutorial.content}
+                    </p>
+                    <div className="flex items-center justify-between text-sm text-gray-500">
+                      <span>{tutorial.creator?.username}</span>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-1">
+                          <ThumbsUp className={`w-4 h-4 ${hasLiked ? 'text-blue-500 fill-current' : ''}`} />
+                          <span>{likes}</span>
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          <MessageCircle className="w-4 h-4" />
+                          <span>{tutorial.comments?.[0]?.count || 0}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Create Tutorial Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Yeni Eğitim Oluştur</h2>
+            <form onSubmit={handleCreateTutorial}>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Başlık *
+                </label>
+                <input
+                  type="text"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="Eğitim başlığı"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                />
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  İçerik *
+                </label>
+                <textarea
+                  value={newContent}
+                  onChange={(e) => setNewContent(e.target.value)}
+                  placeholder="Eğitim içeriğini buraya yazın..."
+                  rows="10"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  required
+                />
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Kategoriler
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {categories.map(cat => (
+                    <label key={cat.id} className="flex items-center space-x-2 p-2 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={selectedCategories.includes(cat.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedCategories([...selectedCategories, cat.id])
+                          } else {
+                            setSelectedCategories(selectedCategories.filter(id => id !== cat.id))
+                          }
+                        }}
+                        className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                      />
+                      <span className="text-sm">{cat.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                <p className="text-sm text-blue-800">
+                  ℹ️ Eğitiminiz {type === 'general' ? 'admin' : 'takım kurucusu'} tarafından onaylandıktan sonra yayınlanacaktır.
+                </p>
+              </div>
+
+              <div className="flex space-x-3">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all font-medium disabled:opacity-50"
+                >
+                  {loading ? 'Oluşturuluyor...' : 'Oluştur'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

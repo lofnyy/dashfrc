@@ -370,3 +370,306 @@ export const postAPI = {
     return { message: 'Gönderi silindi' }
   }
 }
+
+// Tutorial API calls
+export const tutorialAPI = {
+  // Get all tutorials (filtered by type and status)
+  getAll: async (type = 'general', teamId = null) => {
+    let query = supabase
+      .from('tutorials')
+      .select(`
+        *,
+        creator:created_by(id, username),
+        approver:approved_by(id, username),
+        likes:tutorial_likes(user_id),
+        comments:tutorial_comments(count)
+      `)
+      .eq('type', type)
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false })
+
+    if (type === 'team' && teamId) {
+      query = query.eq('team_id', teamId)
+    }
+
+    const { data, error } = await query
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  // Get pending tutorials (for approval)
+  getPending: async (userId, teamId = null) => {
+    // Check if user is admin
+    const { data: isAdmin } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', userId)
+      .single()
+
+    let query = supabase
+      .from('tutorials')
+      .select(`
+        *,
+        creator:created_by(id, username)
+      `)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+
+    if (isAdmin) {
+      // Admin can see all pending general tutorials
+      query = query.eq('type', 'general')
+    } else if (teamId) {
+      // Team owner can see pending team tutorials
+      const { data: team } = await supabase
+        .from('teams')
+        .select('created_by')
+        .eq('id', teamId)
+        .single()
+
+      if (team?.created_by !== userId) {
+        throw new Error('Sadece takım kurucusu bekleyen eğitimleri görebilir')
+      }
+
+      query = query.eq('type', 'team').eq('team_id', teamId)
+    } else {
+      return []
+    }
+
+    const { data, error } = await query
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  // Create tutorial
+  create: async (title, content, type, teamId, createdBy, categories = []) => {
+    const { data: tutorial, error } = await supabase
+      .from('tutorials')
+      .insert([{
+        title,
+        content,
+        type,
+        team_id: type === 'team' ? teamId : null,
+        created_by: createdBy,
+        status: 'pending'
+      }])
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+
+    // Add categories
+    if (categories.length > 0) {
+      const relations = categories.map(catId => ({
+        tutorial_id: tutorial.id,
+        category_id: catId
+      }))
+
+      await supabase
+        .from('tutorial_category_relations')
+        .insert(relations)
+    }
+
+    return tutorial
+  },
+
+  // Approve tutorial
+  approve: async (tutorialId, userId) => {
+    const { data: tutorial } = await supabase
+      .from('tutorials')
+      .select('type, team_id')
+      .eq('id', tutorialId)
+      .single()
+
+    if (!tutorial) throw new Error('Eğitim bulunamadı')
+
+    // Check permissions
+    if (tutorial.type === 'general') {
+      const { data: isAdmin } = await supabase
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', userId)
+        .single()
+
+      if (!isAdmin) throw new Error('Sadece adminler genel eğitimleri onaylayabilir')
+    } else if (tutorial.type === 'team') {
+      const { data: team } = await supabase
+        .from('teams')
+        .select('created_by')
+        .eq('id', tutorial.team_id)
+        .single()
+
+      if (team?.created_by !== userId) {
+        throw new Error('Sadece takım kurucusu takım eğitimlerini onaylayabilir')
+      }
+    }
+
+    const { error } = await supabase
+      .from('tutorials')
+      .update({
+        status: 'approved',
+        approved_by: userId,
+        approved_at: new Date().toISOString()
+      })
+      .eq('id', tutorialId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Eğitim onaylandı' }
+  },
+
+  // Reject tutorial
+  reject: async (tutorialId, userId) => {
+    const { data: tutorial } = await supabase
+      .from('tutorials')
+      .select('type, team_id')
+      .eq('id', tutorialId)
+      .single()
+
+    if (!tutorial) throw new Error('Eğitim bulunamadı')
+
+    // Check permissions (same as approve)
+    if (tutorial.type === 'general') {
+      const { data: isAdmin } = await supabase
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', userId)
+        .single()
+
+      if (!isAdmin) throw new Error('Sadece adminler genel eğitimleri reddedebilir')
+    } else if (tutorial.type === 'team') {
+      const { data: team } = await supabase
+        .from('teams')
+        .select('created_by')
+        .eq('id', tutorial.team_id)
+        .single()
+
+      if (team?.created_by !== userId) {
+        throw new Error('Sadece takım kurucusu takım eğitimlerini reddedebilir')
+      }
+    }
+
+    const { error } = await supabase
+      .from('tutorials')
+      .update({ status: 'rejected' })
+      .eq('id', tutorialId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Eğitim reddedildi' }
+  },
+
+  // Like tutorial
+  like: async (tutorialId, userId) => {
+    const { data: existing } = await supabase
+      .from('tutorial_likes')
+      .select('*')
+      .eq('tutorial_id', tutorialId)
+      .eq('user_id', userId)
+      .single()
+
+    if (existing) {
+      const { error } = await supabase
+        .from('tutorial_likes')
+        .delete()
+        .eq('tutorial_id', tutorialId)
+        .eq('user_id', userId)
+
+      if (error) throw new Error(error.message)
+      return { message: 'Beğeni kaldırıldı', liked: false }
+    } else {
+      const { error } = await supabase
+        .from('tutorial_likes')
+        .insert([{ tutorial_id: tutorialId, user_id: userId }])
+
+      if (error) throw new Error(error.message)
+      return { message: 'Beğenildi', liked: true }
+    }
+  },
+
+  // Add comment
+  addComment: async (tutorialId, userId, content) => {
+    const { data, error } = await supabase
+      .from('tutorial_comments')
+      .insert([{ tutorial_id: tutorialId, user_id: userId, content }])
+      .select(`
+        *,
+        user:user_id(id, username)
+      `)
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  // Get comments
+  getComments: async (tutorialId) => {
+    const { data, error } = await supabase
+      .from('tutorial_comments')
+      .select(`
+        *,
+        user:user_id(id, username)
+      `)
+      .eq('tutorial_id', tutorialId)
+      .order('created_at', { ascending: true })
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  // Get categories
+  getCategories: async () => {
+    const { data, error } = await supabase
+      .from('tutorial_categories')
+      .select('*')
+      .order('name', { ascending: true })
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  // Delete tutorial
+  delete: async (tutorialId, userId) => {
+    const { data: tutorial } = await supabase
+      .from('tutorials')
+      .select('created_by')
+      .eq('id', tutorialId)
+      .single()
+
+    if (!tutorial) throw new Error('Eğitim bulunamadı')
+
+    if (tutorial.created_by !== userId) {
+      throw new Error('Sadece kendi eğitimlerinizi silebilirsiniz')
+    }
+
+    const { error } = await supabase
+      .from('tutorials')
+      .delete()
+      .eq('id', tutorialId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Eğitim silindi' }
+  }
+}
+
+// Admin API calls
+export const adminAPI = {
+  // Check if user is admin
+  isAdmin: async (userId) => {
+    const { data } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', userId)
+      .single()
+
+    return !!data
+  },
+
+  // Make user admin
+  makeAdmin: async (userId, grantedBy) => {
+    const { error } = await supabase
+      .from('admin_users')
+      .insert([{ user_id: userId, granted_by: grantedBy }])
+
+    if (error) throw new Error(error.message)
+    return { message: 'Kullanıcı admin yapıldı' }
+  }
+}

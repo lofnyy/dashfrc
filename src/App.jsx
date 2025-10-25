@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare } from 'lucide-react'
+import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen } from 'lucide-react'
 import { userAPI, teamAPI } from './api'
 import TeamDetailPage from './TeamDetailPage'
+import TutorialsPage from './TutorialsPage'
 
 function App() {
   const [currentUser, setCurrentUser] = useState(null)
@@ -26,7 +27,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [activeTab, setActiveTab] = useState('all') // 'all' or 'my-teams'
-  const [viewMode, setViewMode] = useState('home') // 'home' or 'team-detail'
+  const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials'
 
   // Load data from API and localStorage
   useEffect(() => {
@@ -241,6 +242,17 @@ function App() {
     )
   }
 
+  // If viewing tutorials, show tutorials page
+  if (viewMode === 'tutorials') {
+    return (
+      <TutorialsPage
+        currentUser={currentUser}
+        onBack={() => setViewMode('home')}
+        type="general"
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -258,6 +270,14 @@ function App() {
             </div>
             
             <div className="flex items-center space-x-4">
+              <button
+                onClick={() => setViewMode('tutorials')}
+                className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Eğitimler</span>
+              </button>
+              
               {currentUser ? (
                 <>
                   <span className="text-sm text-gray-600">
@@ -265,14 +285,14 @@ function App() {
                   </span>
                   <button
                     onClick={handleLogout}
-                    className="flex items-center space-x-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors"
+                    className="flex items-center space-x-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-sm"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Çıkış Yap</span>
                   </button>
                 </>
               ) : (
-                <div className="flex items-center space-x-3">
+                <>
                   <button
                     onClick={() => setShowLoginModal(true)}
                     className="flex items-center space-x-2 px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg transition-all shadow-sm hover:shadow"
@@ -282,12 +302,12 @@ function App() {
                   </button>
                   <button
                     onClick={() => setShowRegisterModal(true)}
-                    className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg"
+                    className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
                   >
                     <UserPlus className="w-4 h-4" />
                     <span>Kayıt Ol</span>
                   </button>
-                </div>
+                </>
               )}
             </div>
           </div>
