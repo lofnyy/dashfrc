@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send } from 'lucide-react'
+import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen } from 'lucide-react'
 import { taskAPI, postAPI } from './api'
+import TutorialsPage from './TutorialsPage'
 
 export default function TeamDetailPage({ team, currentUser, users, onBack, onLeaveTeam, onDeleteTeam }) {
   const [newTaskTitle, setNewTaskTitle] = useState('')
@@ -8,6 +9,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(null)
   const [showSocialFeed, setShowSocialFeed] = useState(false)
+  const [showTutorials, setShowTutorials] = useState(false)
   const [posts, setPosts] = useState([])
   const [tasks, setTasks] = useState([])
   const [newPostContent, setNewPostContent] = useState('')
@@ -236,15 +238,25 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
         </div>
       </header>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Toggle Buttons */}
-        <div className="mb-6 flex justify-center space-x-4">
-          <button
-            onClick={() => setShowSocialFeed(false)}
-            className={`px-6 py-3 rounded-lg font-medium transition-all ${
-              !showSocialFeed
-                ? 'bg-blue-500 text-white shadow-lg'
+      {/* Show Tutorials Page if active */}
+      {showTutorials ? (
+        <TutorialsPage
+          currentUser={currentUser}
+          onBack={() => setShowTutorials(false)}
+          type="team"
+          teamId={team.id}
+        />
+      ) : (
+        <>
+          {/* Main Content */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {/* Toggle Buttons */}
+            <div className="mb-6 flex justify-center space-x-4">
+              <button
+                onClick={() => setShowSocialFeed(false)}
+                className={`px-6 py-3 rounded-lg font-medium transition-all ${
+                  !showSocialFeed
+                    ? 'bg-blue-500 text-white shadow-lg'
                 : 'bg-white text-gray-600 hover:bg-gray-50'
             }`}
           >
@@ -269,6 +281,15 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                   {posts.length}
                 </span>
               )}
+            </div>
+          </button>
+          <button
+            onClick={() => setShowTutorials(true)}
+            className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium transition-all shadow-lg"
+          >
+            <div className="flex items-center space-x-2">
+              <BookOpen className="w-5 h-5" />
+              <span>Takım Eğitimleri</span>
             </div>
           </button>
         </div>
@@ -608,6 +629,8 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   )
 }
