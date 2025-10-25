@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { BookOpen, Plus, ThumbsUp, MessageCircle, Check, X, ArrowLeft, Filter, Search } from 'lucide-react'
 import { tutorialAPI, adminAPI } from './api'
+import TutorialDetailPage from './TutorialDetailPage'
 
 export default function TutorialsPage({ currentUser, onBack, type = 'general', teamId = null }) {
   const [tutorials, setTutorials] = useState([])
@@ -109,6 +110,25 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
     const matchesCategory = !selectedCategory || tutorial.categories?.includes(selectedCategory)
     return matchesSearch && matchesCategory
   })
+
+  // If viewing tutorial detail
+  if (selectedTutorial) {
+    return (
+      <TutorialDetailPage
+        tutorial={selectedTutorial}
+        currentUser={currentUser}
+        onBack={() => {
+          setSelectedTutorial(null)
+          loadData()
+        }}
+        onDelete={() => {
+          setSelectedTutorial(null)
+          loadData()
+          onBack()
+        }}
+      />
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
