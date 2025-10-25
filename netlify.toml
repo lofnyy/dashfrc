@@ -9,3 +9,8 @@
 
 [build.environment]
   NODE_VERSION = "18"
+
+# Environment variables will be set in Netlify dashboard
+# VITE_SUPABASE_URL
+# VITE_SUPABASE_ANON_KEY
+ 
