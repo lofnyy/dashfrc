@@ -34,15 +34,18 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
       setTutorials(tutorialsData)
       setCategories(categoriesData)
 
-      // Check if admin
+      // Check if admin and load pending tutorials
       if (currentUser) {
         const adminStatus = await adminAPI.isAdmin(currentUser.id)
         setIsAdmin(adminStatus)
 
-        // Load pending tutorials if admin or team owner
-        if (adminStatus || teamId) {
+        // Always try to load pending tutorials (API will filter based on permissions)
+        try {
           const pending = await tutorialAPI.getPending(currentUser.id, teamId)
           setPendingTutorials(pending)
+        } catch (error) {
+          console.error('Bekleyen eğitimler yüklenemedi:', error)
+          setPendingTutorials([])
         }
       }
     } catch (error) {

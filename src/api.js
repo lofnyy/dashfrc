@@ -428,7 +428,8 @@ export const tutorialAPI = {
         .single()
 
       if (team?.created_by !== userId) {
-        throw new Error('Sadece takım kurucusu bekleyen eğitimleri görebilir')
+        // Not team owner, return empty
+        return []
       }
 
       query = query.eq('type', 'team').eq('team_id', teamId)
