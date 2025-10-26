@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen } from 'lucide-react'
+import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot } from 'lucide-react'
 import { userAPI, teamAPI } from './api'
 import TeamDetailPage from './TeamDetailPage'
 import TutorialsPage from './TutorialsPage'
+import AIAssistantPage from './AIAssistantPage'
 
 function App() {
   const [currentUser, setCurrentUser] = useState(null)
@@ -27,7 +28,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [activeTab, setActiveTab] = useState('all') // 'all' or 'my-teams'
-  const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials'
+  const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials', 'ai-assistant'
 
   // Load data from API and localStorage
   useEffect(() => {
@@ -253,6 +254,16 @@ function App() {
     )
   }
 
+  // Show AI Assistant page
+  if (viewMode === 'ai-assistant') {
+    return (
+      <AIAssistantPage
+        currentUser={currentUser}
+        onBack={() => setViewMode('home')}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -270,6 +281,13 @@ function App() {
             </div>
             
             <div className="flex items-center space-x-4">
+              <button
+                onClick={() => setViewMode('ai-assistant')}
+                className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
+              >
+                <Bot className="w-4 h-4" />
+                <span>AI Asistanı</span>
+              </button>
               <button
                 onClick={() => setViewMode('tutorials')}
                 className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
