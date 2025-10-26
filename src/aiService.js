@@ -1,8 +1,17 @@
 // AI Service for Fine-tuned Llama Model
 
-const AI_API_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate'
+let AI_API_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate'
 const AI_MODEL_NAME = import.meta.env.VITE_AI_MODEL_NAME || 'llama3.1:latest'
 const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || '' // Optional: for secured endpoints
+
+// Use CORS proxy in production if needed
+const isProduction = import.meta.env.PROD
+const isNgrokUrl = AI_API_URL.includes('ngrok')
+
+if (isProduction && isNgrokUrl) {
+  // Use CORS proxy for ngrok URLs in production
+  AI_API_URL = `https://corsproxy.io/?${encodeURIComponent(AI_API_URL)}`
+}
 
 export const aiService = {
   // Send message to AI
