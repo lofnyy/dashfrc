@@ -162,18 +162,12 @@ function App() {
     }
   }
 
-  const handleJoinTeam = async (teamId) => {
+  const handleRequestJoin = async (teamId) => {
     if (!currentUser) return
 
     try {
       await teamAPI.requestJoin(teamId, currentUser.id)
-      
-      setTeams(teams.map(team => {
-        if (team.id === teamId && !team.members.includes(currentUser.id)) {
-          return { ...team, members: [...team.members, currentUser.id] }
-        }
-        return team
-      }))
+      alert('Katılma isteği gönderildi! Takım sahibi onayladığında takıma katılacaksınız.')
     } catch (error) {
       alert(error.message)
     }
@@ -561,7 +555,7 @@ function App() {
                             <span>Detay</span>
                           </button>
                           <button
-                            onClick={() => handleJoinTeam(team.id)}
+                            onClick={() => handleRequestJoin(team.id)}
                             className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-xs sm:text-sm"
                           >
                             <UserPlus className="w-4 h-4" />

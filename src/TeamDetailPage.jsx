@@ -17,7 +17,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [newPostContent, setNewPostContent] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // Load tasks, posts, and join requests from API
+  // Load tasks and posts from API
   useEffect(() => {
     loadData()
   }, [team.id])
@@ -29,19 +29,41 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
         postAPI.getAll(team.id)
       ]
       
-      // Only load join requests if user is team owner
-      if (team.createdBy === currentUser?.id) {
+      // Load join requests if owner
+      if (isTeamOwner) {
         promises.push(teamAPI.getJoinRequests(team.id))
       }
       
       const results = await Promise.all(promises)
       setTasks(results[0])
       setPosts(results[1])
-      if (results[2]) {
+      if (isTeamOwner && results[2]) {
         setJoinRequests(results[2])
       }
     } catch (error) {
       console.error('Veri yüklenirken hata:', error)
+    }
+  }
+
+  const handleApproveRequest = async (requestId) => {
+    try {
+      await teamAPI.approveJoinRequest(requestId, team.id, currentUser.id)
+      // Reload data
+      await loadData()
+      alert('Katılma isteği onaylandı!')
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  const handleRejectRequest = async (requestId) => {
+    try {
+      await teamAPI.rejectJoinRequest(requestId, team.id, currentUser.id)
+      // Reload data
+      await loadData()
+      alert('Katılma isteği reddedildi.')
+    } catch (error) {
+      alert(error.message)
     }
   }
 
@@ -141,26 +163,6 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
       setTasks(tasks.map(task => 
         task.id === taskId ? { ...task, completed: task.completed === 1 ? 0 : 1 } : task
       ))
-    } catch (error) {
-      alert(error.message)
-    }
-  }
-
-  const handleApproveRequest = async (requestId) => {
-    try {
-      await teamAPI.approveJoinRequest(requestId, currentUser.id)
-      setJoinRequests(joinRequests.filter(req => req.id !== requestId))
-      // Reload team data to update members list
-      loadData()
-    } catch (error) {
-      alert(error.message)
-    }
-  }
-
-  const handleRejectRequest = async (requestId) => {
-    try {
-      await teamAPI.rejectJoinRequest(requestId, currentUser.id)
-      setJoinRequests(joinRequests.filter(req => req.id !== requestId))
     } catch (error) {
       alert(error.message)
     }
@@ -327,13 +329,13 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
           {isTeamOwner && (
             <button
               onClick={() => setShowJoinRequests(true)}
-              className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg font-medium transition-all shadow-lg relative"
+              className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white rounded-lg font-medium transition-all shadow-lg relative"
             >
               <div className="flex items-center space-x-2">
                 <Bell className="w-5 h-5" />
                 <span>Katılma İstekleri</span>
                 {joinRequests.length > 0 && (
-                  <span className="absolute -top-2 -right-2 px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                  <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
                     {joinRequests.length}
                   </span>
                 )}
@@ -676,87 +678,90 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
             </div>
           </div>
         )}
+      </div>
+        </>
+      )}
 
-        {/* Join Requests Modal */}
-        {showJoinRequests && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
-              <div className="bg-gradient-to-r from-orange-500 to-red-600 p-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-bold text-white flex items-center">
-                    <Bell className="w-6 h-6 mr-2" />
-                    Katılma İstekleri
-                    {joinRequests.length > 0 && (
-                      <span className="ml-3 px-3 py-1 bg-white text-orange-600 text-sm font-bold rounded-full">
-                        {joinRequests.length}
-                      </span>
-                    )}
-                  </h2>
-                  <button
-                    onClick={() => setShowJoinRequests(false)}
-                    className="p-2 hover:bg-white/20 rounded-lg transition-colors"
-                  >
-                    <X className="w-6 h-6 text-white" />
-                  </button>
+      {/* Join Requests Modal */}
+      {showJoinRequests && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+              <h2 className="text-xl font-bold text-gray-900 flex items-center">
+                <Bell className="w-6 h-6 mr-2 text-purple-500" />
+                Katılma İstekleri
+                {joinRequests.length > 0 && (
+                  <span className="ml-2 px-2 py-1 bg-purple-100 text-purple-700 text-sm font-bold rounded-full">
+                    {joinRequests.length}
+                  </span>
+                )}
+              </h2>
+              <button
+                onClick={() => setShowJoinRequests(false)}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {joinRequests.length === 0 ? (
+                <div className="text-center py-12">
+                  <Bell className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                  <p className="text-gray-500 text-lg">Bekleyen katılma isteği yok</p>
                 </div>
-              </div>
-
-              <div className="p-6 overflow-y-auto max-h-[calc(80vh-120px)]">
-                {joinRequests.length === 0 ? (
-                  <div className="text-center py-12">
-                    <Bell className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                    <p className="text-gray-500 text-lg">Bekleyen katılma isteği yok</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {joinRequests.map(request => (
-                      <div
-                        key={request.id}
-                        className="bg-gray-50 rounded-lg p-4 border border-gray-200 hover:shadow-md transition-shadow"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                              <span className="text-white font-bold text-lg">
-                                {request.user?.username?.charAt(0).toUpperCase()}
-                              </span>
-                            </div>
-                            <div>
-                              <p className="font-semibold text-gray-900">{request.user?.username}</p>
-                              <p className="text-sm text-gray-500">{request.user?.email}</p>
-                              <p className="text-xs text-gray-400 mt-1">
-                                {new Date(request.created_at).toLocaleString('tr-TR')}
-                              </p>
-                            </div>
+              ) : (
+                <div className="space-y-4">
+                  {joinRequests.map(request => (
+                    <div
+                      key={request.id}
+                      className="bg-gray-50 rounded-lg p-4 border border-gray-200 hover:border-purple-300 transition-colors"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center">
+                            <Users className="w-6 h-6 text-white" />
                           </div>
-                          <div className="flex space-x-2">
-                            <button
-                              onClick={() => handleApproveRequest(request.id)}
-                              className="flex items-center space-x-1 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors font-medium"
-                              title="Onayla"
-                            >
-                              <UserCheck className="w-4 h-4" />
-                              <span>Onayla</span>
-                            </button>
-                            <button
-                              onClick={() => handleRejectRequest(request.id)}
-                              className="flex items-center space-x-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors font-medium"
-                              title="Reddet"
-                            >
-                              <UserX className="w-4 h-4" />
-                              <span>Reddet</span>
-                            </button>
+                          <div>
+                            <p className="font-semibold text-gray-900">{request.user?.username}</p>
+                            <p className="text-sm text-gray-500">{request.user?.email}</p>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {new Date(request.created_at).toLocaleDateString('tr-TR', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </p>
                           </div>
                         </div>
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={() => handleApproveRequest(request.id)}
+                            className="flex items-center space-x-1 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors font-medium"
+                            title="Onayla"
+                          >
+                            <UserCheck className="w-4 h-4" />
+                            <span>Onayla</span>
+                          </button>
+                          <button
+                            onClick={() => handleRejectRequest(request.id)}
+                            className="flex items-center space-x-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors font-medium"
+                            title="Reddet"
+                          >
+                            <UserX className="w-4 h-4" />
+                            <span>Reddet</span>
+                          </button>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-        )}
-      </>
+        </div>
       )}
     </div>
   )

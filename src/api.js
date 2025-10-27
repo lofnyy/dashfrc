@@ -127,136 +127,6 @@ export const teamAPI = {
     return teamsWithMembers
   },
 
-  // Request to join team
-  requestJoin: async (teamId, userId) => {
-    // Check if already member
-    const { data: existing } = await supabase
-      .from('team_members')
-      .select('*')
-      .eq('team_id', teamId)
-      .eq('user_id', userId)
-      .single()
-
-    if (existing) {
-      throw new Error('Zaten bu takımın üyesisiniz')
-    }
-
-    // Check if already requested
-    const { data: existingRequest } = await supabase
-      .from('team_join_requests')
-      .select('*')
-      .eq('team_id', teamId)
-      .eq('user_id', userId)
-      .eq('status', 'pending')
-      .single()
-
-    if (existingRequest) {
-      throw new Error('Zaten katılma isteği gönderdiniz')
-    }
-
-    const { error } = await supabase
-      .from('team_join_requests')
-      .insert([{ team_id: teamId, user_id: userId }])
-
-    if (error) throw new Error(error.message)
-    return { message: 'Katılma isteği gönderildi' }
-  },
-
-  // Get join requests for a team
-  getJoinRequests: async (teamId) => {
-    const { data, error } = await supabase
-      .from('team_join_requests')
-      .select(`
-        *,
-        user:user_id(id, username, email)
-      `)
-      .eq('team_id', teamId)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false })
-
-    if (error) throw new Error(error.message)
-    return data || []
-  },
-
-  // Approve join request
-  approveJoinRequest: async (requestId, reviewerId) => {
-    // Get request details
-    const { data: request } = await supabase
-      .from('team_join_requests')
-      .select('team_id, user_id')
-      .eq('id', requestId)
-      .single()
-
-    if (!request) throw new Error('İstek bulunamadı')
-
-    // Check if reviewer is team owner
-    const { data: team } = await supabase
-      .from('teams')
-      .select('created_by')
-      .eq('id', request.team_id)
-      .single()
-
-    if (team?.created_by !== reviewerId) {
-      throw new Error('Sadece takım kurucusu istekleri onaylayabilir')
-    }
-
-    // Add user to team
-    const { error: memberError } = await supabase
-      .from('team_members')
-      .insert([{ team_id: request.team_id, user_id: request.user_id }])
-
-    if (memberError) throw new Error(memberError.message)
-
-    // Update request status
-    const { error: updateError } = await supabase
-      .from('team_join_requests')
-      .update({
-        status: 'approved',
-        reviewed_at: new Date().toISOString(),
-        reviewed_by: reviewerId
-      })
-      .eq('id', requestId)
-
-    if (updateError) throw new Error(updateError.message)
-    return { message: 'İstek onaylandı' }
-  },
-
-  // Reject join request
-  rejectJoinRequest: async (requestId, reviewerId) => {
-    // Get request details
-    const { data: request } = await supabase
-      .from('team_join_requests')
-      .select('team_id')
-      .eq('id', requestId)
-      .single()
-
-    if (!request) throw new Error('İstek bulunamadı')
-
-    // Check if reviewer is team owner
-    const { data: team } = await supabase
-      .from('teams')
-      .select('created_by')
-      .eq('id', request.team_id)
-      .single()
-
-    if (team?.created_by !== reviewerId) {
-      throw new Error('Sadece takım kurucusu istekleri reddedebilir')
-    }
-
-    // Update request status
-    const { error } = await supabase
-      .from('team_join_requests')
-      .update({
-        status: 'rejected',
-        reviewed_at: new Date().toISOString(),
-        reviewed_by: reviewerId
-      })
-      .eq('id', requestId)
-
-    if (error) throw new Error(error.message)
-    return { message: 'İstek reddedildi' }
-  },
-
   join: async (teamId, userId) => {
     // Check if already member
     const { data: existing } = await supabase
@@ -324,6 +194,136 @@ export const teamAPI = {
 
     if (error) throw new Error(error.message)
     return { message: 'Takım başarıyla silindi' }
+  },
+
+  // Join request functions
+  requestJoin: async (teamId, userId) => {
+    // Check if already member
+    const { data: existing } = await supabase
+      .from('team_members')
+      .select('*')
+      .eq('team_id', teamId)
+      .eq('user_id', userId)
+      .single()
+
+    if (existing) {
+      throw new Error('Zaten bu takımın üyesisiniz')
+    }
+
+    // Check if already requested
+    const { data: existingRequest } = await supabase
+      .from('join_requests')
+      .select('*')
+      .eq('team_id', teamId)
+      .eq('user_id', userId)
+      .eq('status', 'pending')
+      .single()
+
+    if (existingRequest) {
+      throw new Error('Zaten katılma isteği gönderdiniz')
+    }
+
+    const { error } = await supabase
+      .from('join_requests')
+      .insert([{ team_id: teamId, user_id: userId }])
+
+    if (error) throw new Error(error.message)
+    return { message: 'Katılma isteği gönderildi' }
+  },
+
+  getJoinRequests: async (teamId) => {
+    const { data, error } = await supabase
+      .from('join_requests')
+      .select(`
+        *,
+        user:user_id(id, username, email)
+      `)
+      .eq('team_id', teamId)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  approveJoinRequest: async (requestId, teamId, userId) => {
+    // Check if owner
+    const { data: team } = await supabase
+      .from('teams')
+      .select('created_by')
+      .eq('id', teamId)
+      .single()
+
+    if (team?.created_by !== userId) {
+      throw new Error('Sadece takım kurucusu katılma isteklerini onaylayabilir')
+    }
+
+    // Get request
+    const { data: request } = await supabase
+      .from('join_requests')
+      .select('user_id')
+      .eq('id', requestId)
+      .single()
+
+    if (!request) throw new Error('İstek bulunamadı')
+
+    // Add user to team
+    const { error: memberError } = await supabase
+      .from('team_members')
+      .insert([{ team_id: teamId, user_id: request.user_id }])
+
+    if (memberError) throw new Error(memberError.message)
+
+    // Update request status
+    const { error: updateError } = await supabase
+      .from('join_requests')
+      .update({
+        status: 'approved',
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: userId
+      })
+      .eq('id', requestId)
+
+    if (updateError) throw new Error(updateError.message)
+    return { message: 'Katılma isteği onaylandı' }
+  },
+
+  rejectJoinRequest: async (requestId, teamId, userId) => {
+    // Check if owner
+    const { data: team } = await supabase
+      .from('teams')
+      .select('created_by')
+      .eq('id', teamId)
+      .single()
+
+    if (team?.created_by !== userId) {
+      throw new Error('Sadece takım kurucusu katılma isteklerini reddedebilir')
+    }
+
+    // Update request status
+    const { error } = await supabase
+      .from('join_requests')
+      .update({
+        status: 'rejected',
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: userId
+      })
+      .eq('id', requestId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Katılma isteği reddedildi' }
+  },
+
+  cancelJoinRequest: async (teamId, userId) => {
+    const { error } = await supabase
+      .from('join_requests')
+      .delete()
+      .eq('team_id', teamId)
+      .eq('user_id', userId)
+      .eq('status', 'pending')
+
+    if (error) throw new Error(error.message)
+    return { message: 'Katılma isteği iptal edildi' }
   }
 }
 
