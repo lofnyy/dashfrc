@@ -267,63 +267,69 @@ function App() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-2 rounded-lg">
-                <Users className="w-6 h-6 text-white" />
+            <div className="flex items-center space-x-2 sm:space-x-3">
+              <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-1.5 sm:p-2 rounded-lg">
+                <Users className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">DashFRC</h1>
-                <p className="text-xs text-gray-500">FRC Takım Yönetim Platformu</p>
+                <h1 className="text-lg sm:text-2xl font-bold text-gray-900">DashFRC</h1>
+                <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">FRC Takım Yönetim Platformu</p>
               </div>
             </div>
             
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-1 sm:space-x-4">
+              {/* Mobile: Icon only, Desktop: Icon + Text */}
               <button
                 onClick={() => setViewMode('ai-assistant')}
-                className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
+                className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
+                title="AI Asistanı"
               >
                 <Bot className="w-4 h-4" />
-                <span>AI Asistanı</span>
+                <span className="hidden sm:inline">AI Asistanı</span>
               </button>
               <button
                 onClick={() => setViewMode('tutorials')}
-                className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
+                className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
+                title="Eğitimler"
               >
                 <BookOpen className="w-4 h-4" />
-                <span>Eğitimler</span>
+                <span className="hidden sm:inline">Eğitimler</span>
               </button>
               
               {currentUser ? (
                 <>
-                  <span className="text-sm text-gray-600">
+                  <span className="text-xs sm:text-sm text-gray-600 hidden md:inline">
                     Hoş geldin, <span className="font-semibold text-gray-900">{currentUser.username}</span>
                   </span>
                   <button
                     onClick={handleLogout}
-                    className="flex items-center space-x-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-sm"
+                    className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-xs sm:text-sm"
+                    title="Çıkış Yap"
                   >
                     <LogOut className="w-4 h-4" />
-                    <span>Çıkış Yap</span>
+                    <span className="hidden sm:inline">Çıkış Yap</span>
                   </button>
                 </>
               ) : (
                 <>
                   <button
                     onClick={() => setShowLoginModal(true)}
-                    className="flex items-center space-x-2 px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg transition-all shadow-sm hover:shadow"
+                    className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg transition-all shadow-sm hover:shadow text-xs sm:text-sm"
+                    title="Giriş Yap"
                   >
                     <LogIn className="w-4 h-4" />
-                    <span>Giriş Yap</span>
+                    <span className="hidden sm:inline">Giriş Yap</span>
                   </button>
                   <button
                     onClick={() => setShowRegisterModal(true)}
-                    className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
+                    className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium text-xs sm:text-sm"
+                    title="Kayıt Ol"
                   >
                     <UserPlus className="w-4 h-4" />
-                    <span>Kayıt Ol</span>
+                    <span className="hidden sm:inline">Kayıt Ol</span>
                   </button>
                 </>
               )}
@@ -333,7 +339,7 @@ function App() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         {/* Search Bar and Create Team Button */}
         <div className="mb-8 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
           {/* Search Bar */}
@@ -461,17 +467,17 @@ function App() {
                   key={team.id}
                   className="bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow border border-gray-200 overflow-hidden"
                 >
-                  <div className="p-6">
+                  <div className="p-4 sm:p-6">
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <h3 className="text-xl font-bold text-gray-900">{team.name}</h3>
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <h3 className="text-lg sm:text-xl font-bold text-gray-900">{team.name}</h3>
                           <span className="inline-flex items-center px-2 py-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white text-xs font-bold rounded-full">
                             #{team.number}
                           </span>
                         </div>
                         {team.description && (
-                          <p className="text-sm text-gray-600 mb-3">{team.description}</p>
+                          <p className="text-xs sm:text-sm text-gray-600 mb-3">{team.description}</p>
                         )}
                       </div>
                       {isOwner && (
@@ -525,13 +531,13 @@ function App() {
                     </div>
                   </div>
 
-                  <div className="px-6 py-3 bg-gray-50 border-t border-gray-200">
+                  <div className="px-4 sm:px-6 py-3 bg-gray-50 border-t border-gray-200">
                     {currentUser ? (
                       isMemberOfTeam ? (
-                        <div className="flex space-x-2">
+                        <div className="flex gap-2">
                           <button
                             onClick={() => openTeamDetail(team)}
-                            className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-sm"
+                            className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-xs sm:text-sm"
                           >
                             <Eye className="w-4 h-4" />
                             <span>Detay</span>
@@ -539,24 +545,24 @@ function App() {
                           {!isOwner && (
                             <button
                               onClick={() => handleLeaveTeam(team.id)}
-                              className="flex-1 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-sm"
+                              className="flex-1 px-3 sm:px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-xs sm:text-sm"
                             >
                               Ayrıl
                             </button>
                           )}
                         </div>
                       ) : (
-                        <div className="flex space-x-2">
+                        <div className="flex gap-2">
                           <button
                             onClick={() => openTeamDetail(team)}
-                            className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium text-sm"
+                            className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium text-xs sm:text-sm"
                           >
                             <Eye className="w-4 h-4" />
                             <span>Detay</span>
                           </button>
                           <button
                             onClick={() => handleJoinTeam(team.id)}
-                            className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-sm"
+                            className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-xs sm:text-sm"
                           >
                             <UserPlus className="w-4 h-4" />
                             <span>Katıl</span>
@@ -566,10 +572,11 @@ function App() {
                     ) : (
                       <button
                         onClick={() => setShowLoginModal(true)}
-                        className="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium text-sm"
+                        className="w-full flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium text-xs sm:text-sm"
                       >
                         <LogIn className="w-4 h-4" />
-                        <span>Katılmak için Giriş Yapın</span>
+                        <span className="hidden sm:inline">Katılmak için Giriş Yapın</span>
+                        <span className="sm:hidden">Giriş Yap</span>
                       </button>
                     )}
                   </div>
