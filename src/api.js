@@ -170,6 +170,37 @@ export const teamAPI = {
     return { message: 'Takımdan ayrıldınız' }
   },
 
+  removeMember: async (teamId, memberId, ownerId) => {
+    // Check if requester is owner
+    const { data: team } = await supabase
+      .from('teams')
+      .select('created_by')
+      .eq('id', teamId)
+      .single()
+
+    if (!team) {
+      throw new Error('Takım bulunamadı')
+    }
+
+    if (team.created_by !== ownerId) {
+      throw new Error('Sadece takım kurucusu üyeleri atabilir')
+    }
+
+    if (team.created_by === memberId) {
+      throw new Error('Takım kurucusu atamazsınız')
+    }
+
+    // Remove member
+    const { error } = await supabase
+      .from('team_members')
+      .delete()
+      .eq('team_id', teamId)
+      .eq('user_id', memberId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Üye takımdan atıldı' }
+  },
+
   delete: async (teamId, userId) => {
     // Check if owner
     const { data: team } = await supabase

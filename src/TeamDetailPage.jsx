@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell } from 'lucide-react'
+import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus } from 'lucide-react'
 import { taskAPI, postAPI, teamAPI } from './api'
 import TutorialsPage from './TutorialsPage'
 
@@ -62,6 +62,18 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
       // Reload data
       await loadData()
       alert('Katılma isteği reddedildi.')
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  const handleRemoveMember = async (memberId) => {
+    if (!confirm('Bu üyeyi takımdan atmak istediğinize emin misiniz?')) return
+    
+    try {
+      await teamAPI.removeMember(team.id, memberId, currentUser.id)
+      // Reload page to update member list
+      window.location.reload()
     } catch (error) {
       alert(error.message)
     }
@@ -455,20 +467,32 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                   return member ? (
                     <div
                       key={memberId}
-                      className="flex items-center space-x-3 p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
+                      className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
                     >
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">
-                        {member.username.charAt(0).toUpperCase()}
+                      <div className="flex items-center space-x-3 flex-1 min-w-0">
+                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">
+                          {member.username.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-gray-900 truncate">{member.username}</p>
+                          {isCreator && (
+                            <span className="inline-flex items-center text-xs text-yellow-700">
+                              <Crown className="w-3 h-3 mr-1" />
+                              Kurucu
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900 truncate">{member.username}</p>
-                        {isCreator && (
-                          <span className="inline-flex items-center text-xs text-yellow-700">
-                            <Crown className="w-3 h-3 mr-1" />
-                            Kurucu
-                          </span>
-                        )}
-                      </div>
+                      {isTeamOwner && !isCreator && (
+                        <button
+                          onClick={() => handleRemoveMember(memberId)}
+                          className="flex items-center space-x-1 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
+                          title="Takımdan At"
+                        >
+                          <UserMinus className="w-4 h-4" />
+                          <span>At</span>
+                        </button>
+                      )}
                     </div>
                   ) : null
                 })}
