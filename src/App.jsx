@@ -34,16 +34,12 @@ function App() {
   useEffect(() => {
     const savedCurrentUser = localStorage.getItem('currentUser')
     const savedViewMode = localStorage.getItem('viewMode')
-    const savedSelectedTeam = localStorage.getItem('selectedTeam')
     
     if (savedCurrentUser) {
       setCurrentUser(JSON.parse(savedCurrentUser))
     }
-    if (savedViewMode) {
+    if (savedViewMode && savedViewMode !== 'home') {
       setViewMode(savedViewMode)
-    }
-    if (savedSelectedTeam) {
-      setSelectedTeam(JSON.parse(savedSelectedTeam))
     }
     
     loadData()
@@ -57,6 +53,20 @@ function App() {
       ])
       setUsers(usersData)
       setTeams(teamsData)
+      
+      // Restore selected team if in team-detail mode
+      const savedTeamId = localStorage.getItem('selectedTeamId')
+      const savedViewMode = localStorage.getItem('viewMode')
+      if (savedTeamId && savedViewMode === 'team-detail') {
+        const team = teamsData.find(t => t.id === parseInt(savedTeamId))
+        if (team) {
+          setSelectedTeam(team)
+        } else {
+          // Team not found, go back to home
+          setViewMode('home')
+          localStorage.removeItem('selectedTeamId')
+        }
+      }
     } catch (error) {
       console.error('Veri yüklenirken hata:', error)
     }
@@ -76,12 +86,12 @@ function App() {
     localStorage.setItem('viewMode', viewMode)
   }, [viewMode])
 
-  // Save selectedTeam to localStorage
+  // Save selectedTeam ID to localStorage
   useEffect(() => {
     if (selectedTeam) {
-      localStorage.setItem('selectedTeam', JSON.stringify(selectedTeam))
+      localStorage.setItem('selectedTeamId', selectedTeam.id.toString())
     } else {
-      localStorage.removeItem('selectedTeam')
+      localStorage.removeItem('selectedTeamId')
     }
   }, [selectedTeam])
 
