@@ -33,9 +33,19 @@ function App() {
   // Load data from API and localStorage
   useEffect(() => {
     const savedCurrentUser = localStorage.getItem('currentUser')
+    const savedViewMode = localStorage.getItem('viewMode')
+    const savedSelectedTeam = localStorage.getItem('selectedTeam')
+    
     if (savedCurrentUser) {
       setCurrentUser(JSON.parse(savedCurrentUser))
     }
+    if (savedViewMode) {
+      setViewMode(savedViewMode)
+    }
+    if (savedSelectedTeam) {
+      setSelectedTeam(JSON.parse(savedSelectedTeam))
+    }
+    
     loadData()
   }, [])
 
@@ -60,6 +70,20 @@ function App() {
       localStorage.removeItem('currentUser')
     }
   }, [currentUser])
+
+  // Save viewMode to localStorage
+  useEffect(() => {
+    localStorage.setItem('viewMode', viewMode)
+  }, [viewMode])
+
+  // Save selectedTeam to localStorage
+  useEffect(() => {
+    if (selectedTeam) {
+      localStorage.setItem('selectedTeam', JSON.stringify(selectedTeam))
+    } else {
+      localStorage.removeItem('selectedTeam')
+    }
+  }, [selectedTeam])
 
   const handleRegister = async (e) => {
     e.preventDefault()
@@ -128,6 +152,9 @@ function App() {
 
   const handleLogout = () => {
     setCurrentUser(null)
+    setViewMode('home')
+    setSelectedTeam(null)
+    localStorage.clear()
   }
 
   const handleCreateTeam = async (e) => {
