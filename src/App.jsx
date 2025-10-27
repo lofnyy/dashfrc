@@ -166,7 +166,7 @@ function App() {
     if (!currentUser) return
 
     try {
-      await teamAPI.join(teamId, currentUser.id)
+      await teamAPI.requestJoin(teamId, currentUser.id)
       
       setTeams(teams.map(team => {
         if (team.id === teamId && !team.members.includes(currentUser.id)) {
@@ -565,7 +565,7 @@ function App() {
                             className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-xs sm:text-sm"
                           >
                             <UserPlus className="w-4 h-4" />
-                            <span>Katıl</span>
+                            <span>İstek Gönder</span>
                           </button>
                         </div>
                       )
