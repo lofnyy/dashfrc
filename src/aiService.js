@@ -4,13 +4,17 @@ let AI_API_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/
 const AI_MODEL_NAME = import.meta.env.VITE_AI_MODEL_NAME || 'llama3.1:latest'
 const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || '' // Optional: for secured endpoints
 
-// Use CORS proxy in production if needed
-const isProduction = import.meta.env.PROD
+// Cloudflare Tunnel already supports CORS, no proxy needed
+// Only use proxy for ngrok URLs
 const isNgrokUrl = AI_API_URL.includes('ngrok')
+const isLocalhost = AI_API_URL.includes('localhost') || AI_API_URL.includes('127.0.0.1')
 
-if (isProduction && isNgrokUrl) {
-  // Use CORS proxy for ngrok URLs in production
+if (isNgrokUrl && !isLocalhost) {
+  // Use CORS proxy only for ngrok URLs
+  console.log('Using CORS proxy for ngrok:', AI_API_URL)
   AI_API_URL = `https://corsproxy.io/?${encodeURIComponent(AI_API_URL)}`
+} else {
+  console.log('Direct connection to:', AI_API_URL)
 }
 
 export const aiService = {
@@ -35,9 +39,13 @@ export const aiService = {
         headers['Authorization'] = `Bearer ${AI_API_KEY}`
       }
 
+      console.log('Sending request to:', AI_API_URL)
+      console.log('Model:', AI_MODEL_NAME)
+
       const response = await fetch(AI_API_URL, {
         method: 'POST',
         headers: headers,
+        mode: 'cors', // Explicitly set CORS mode
         body: JSON.stringify({
           model: AI_MODEL_NAME,
           prompt: prompt,
@@ -51,13 +59,17 @@ export const aiService = {
       })
 
       if (!response.ok) {
-        throw new Error(`AI API error: ${response.status}`)
+        const errorText = await response.text()
+        console.error('AI API Error Response:', response.status, errorText)
+        throw new Error(`AI API error: ${response.status} - ${errorText}`)
       }
 
       const data = await response.json()
+      console.log('AI Response:', data)
       return data.response || data.text || 'Üzgünüm, bir hata oluştu.'
     } catch (error) {
       console.error('AI Service Error:', error)
+      console.error('Error details:', error.message)
       throw new Error('AI ile bağlantı kurulamadı. Lütfen model sunucusunun çalıştığından emin olun.')
     }
   },
