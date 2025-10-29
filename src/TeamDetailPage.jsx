@@ -261,6 +261,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
           onDeleteTeam(team.id)
           onBack()
         }}
+        onEditLandingPage={() => setShowLandingPageEditor(true)}
       />
     )
   }
@@ -437,31 +438,20 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               </div>
             </button>
             {isTeamOwner && (
-              <>
-                <button
-                  onClick={() => setShowLandingPageEditor(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg font-medium transition-all shadow-lg"
-                >
-                  <div className="flex items-center space-x-2">
-                    <Edit className="w-5 h-5" />
-                    <span>Karşılama Sayfası</span>
-                  </div>
-                </button>
-                <button
-                  onClick={() => setShowSettings(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg relative"
-                >
-                  <div className="flex items-center space-x-2">
-                    <Settings className="w-5 h-5" />
-                    <span>Ayarlar</span>
-                    {joinRequests.length > 0 && (
-                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                        {joinRequests.length}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              </>
+              <button
+                onClick={() => setShowSettings(true)}
+                className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg relative"
+              >
+                <div className="flex items-center space-x-2">
+                  <Settings className="w-5 h-5" />
+                  <span>Takım Yönetimi</span>
+                  {joinRequests.length > 0 && (
+                    <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                      {joinRequests.length}
+                    </span>
+                  )}
+                </div>
+              </button>
             )}
         </div>
             ) : (

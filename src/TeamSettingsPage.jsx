@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
-import { ArrowLeft, Save, Trash2, AlertTriangle, Image, Palette, Shield, Info, UserCheck, UserX, Bell } from 'lucide-react'
+import { ArrowLeft, Save, Trash2, AlertTriangle, Image, Palette, Shield, Info, UserCheck, UserX, Bell, Edit } from 'lucide-react'
 import { teamAPI } from './api'
 
-export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, onDelete, users }) {
+export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, onDelete, users, onEditLandingPage }) {
   const [formData, setFormData] = useState({
     name: team.name || '',
     number: team.number || '',
@@ -406,6 +406,29 @@ export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, 
               })}
             </div>
           )}
+        </div>
+
+        {/* Landing Page Editor */}
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+          <div className="flex items-center space-x-3 mb-6">
+            <div className="p-3 bg-orange-100 rounded-xl">
+              <Edit className="w-6 h-6 text-orange-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Karşılama Sayfası</h2>
+          </div>
+
+          <p className="text-gray-600 mb-4">
+            Takımınıza katılmamış kullanıcılar için özel bir karşılama sayfası oluşturun. 
+            HTML, CSS ve JavaScript kullanarak istediğiniz gibi özelleştirebilirsiniz.
+          </p>
+
+          <button
+            onClick={onEditLandingPage}
+            className="w-full flex items-center justify-center space-x-2 px-6 py-4 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-xl transition-all shadow-lg hover:shadow-xl font-bold text-lg"
+          >
+            <Edit className="w-6 h-6" />
+            <span>Karşılama Sayfasını Düzenle</span>
+          </button>
         </div>
 
         {/* Save Button */}
