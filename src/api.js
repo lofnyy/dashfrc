@@ -861,3 +861,86 @@ export const adminAPI = {
     return { message: 'Kullanıcı admin yapıldı' }
   }
 }
+
+// AI Conversation API calls
+export const aiConversationAPI = {
+  // Get all conversations for a user
+  getAll: async (userId) => {
+    const { data, error } = await supabase
+      .from('ai_conversations')
+      .select('*')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  // Create new conversation
+  create: async (userId, title) => {
+    const { data, error } = await supabase
+      .from('ai_conversations')
+      .insert([{ user_id: userId, title }])
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  // Update conversation title and timestamp
+  update: async (conversationId, title) => {
+    const { error } = await supabase
+      .from('ai_conversations')
+      .update({ 
+        title,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', conversationId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Konuşma güncellendi' }
+  },
+
+  // Delete conversation
+  delete: async (conversationId) => {
+    const { error } = await supabase
+      .from('ai_conversations')
+      .delete()
+      .eq('id', conversationId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Konuşma silindi' }
+  },
+
+  // Get messages for a conversation
+  getMessages: async (conversationId) => {
+    const { data, error } = await supabase
+      .from('ai_messages')
+      .select('*')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true })
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  // Add message to conversation
+  addMessage: async (conversationId, role, content) => {
+    const { data, error } = await supabase
+      .from('ai_messages')
+      .insert([{ conversation_id: conversationId, role, content }])
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+
+    // Update conversation timestamp
+    await supabase
+      .from('ai_conversations')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', conversationId)
+
+    return data
+  }
+}

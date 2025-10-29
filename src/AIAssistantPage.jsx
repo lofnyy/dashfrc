@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
-import { ArrowLeft, Send, Bot, User, Loader, AlertCircle, Sparkles } from 'lucide-react'
+import { ArrowLeft, Send, Bot, User, Loader, AlertCircle, Sparkles, MessageSquare, Trash2, Plus, Clock } from 'lucide-react'
 import { aiService } from './aiService'
 import { detectLanguage, t } from './i18n/translations'
+import { aiConversationAPI } from './api'
 
 export default function AIAssistantPage({ currentUser, onBack }) {
   const [lang, setLang] = useState('en')
@@ -9,6 +10,9 @@ export default function AIAssistantPage({ currentUser, onBack }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [isHealthy, setIsHealthy] = useState(true)
+  const [conversations, setConversations] = useState([])
+  const [currentConversation, setCurrentConversation] = useState(null)
+  const [showHistory, setShowHistory] = useState(false)
   const messagesEndRef = useRef(null)
 
   useEffect(() => {
@@ -24,12 +28,80 @@ export default function AIAssistantPage({ currentUser, onBack }) {
         }
       ])
     })
-  }, [])
+    
+    // Load conversation history
+    if (currentUser) {
+      loadConversations()
+    }
+  }, [currentUser])
 
   useEffect(() => {
     // Check AI service health on mount
     checkHealth()
   }, [])
+
+  const loadConversations = async () => {
+    try {
+      const convs = await aiConversationAPI.getAll(currentUser.id)
+      setConversations(convs)
+    } catch (error) {
+      console.error('Konuşmalar yüklenemedi:', error)
+    }
+  }
+
+  const startNewConversation = async () => {
+    try {
+      const title = `Konuşma ${new Date().toLocaleDateString('tr-TR')}`
+      const newConv = await aiConversationAPI.create(currentUser.id, title)
+      setCurrentConversation(newConv)
+      setConversations([newConv, ...conversations])
+      setMessages([
+        {
+          role: 'assistant',
+          content: t(lang, 'aiAssistant.welcome'),
+          timestamp: new Date()
+        }
+      ])
+    } catch (error) {
+      alert('Yeni konuşma başlatılamadı: ' + error.message)
+    }
+  }
+
+  const loadConversation = async (conversation) => {
+    try {
+      const msgs = await aiConversationAPI.getMessages(conversation.id)
+      setCurrentConversation(conversation)
+      setMessages(msgs.map(m => ({
+        role: m.role,
+        content: m.content,
+        timestamp: new Date(m.created_at)
+      })))
+      setShowHistory(false)
+    } catch (error) {
+      alert('Konuşma yüklenemedi: ' + error.message)
+    }
+  }
+
+  const deleteConversation = async (conversationId) => {
+    if (!confirm('Bu konuşmayı silmek istediğinize emin misiniz?')) return
+    
+    try {
+      await aiConversationAPI.delete(conversationId)
+      setConversations(conversations.filter(c => c.id !== conversationId))
+      if (currentConversation?.id === conversationId) {
+        setCurrentConversation(null)
+        setMessages([
+          {
+            role: 'assistant',
+            content: t(lang, 'aiAssistant.welcome'),
+            timestamp: new Date()
+          }
+        ])
+      }
+    } catch (error) {
+      alert('Konuşma silinemedi: ' + error.message)
+    }
+  }
 
   useEffect(() => {
     // Scroll to bottom when new messages arrive
@@ -55,6 +127,19 @@ export default function AIAssistantPage({ currentUser, onBack }) {
     setLoading(true)
 
     try {
+      // Create conversation if not exists
+      let convId = currentConversation?.id
+      if (!convId) {
+        const title = userMessage.content.substring(0, 50) + (userMessage.content.length > 50 ? '...' : '')
+        const newConv = await aiConversationAPI.create(currentUser.id, title)
+        setCurrentConversation(newConv)
+        setConversations([newConv, ...conversations])
+        convId = newConv.id
+      }
+
+      // Save user message
+      await aiConversationAPI.addMessage(convId, 'user', userMessage.content)
+
       // Get conversation history (last 10 messages for context)
       const history = messages.slice(-10)
 
@@ -65,6 +150,9 @@ export default function AIAssistantPage({ currentUser, onBack }) {
         content: response,
         timestamp: new Date()
       }
+
+      // Save AI message
+      await aiConversationAPI.addMessage(convId, 'assistant', response)
 
       setMessages(prev => [...prev, aiMessage])
     } catch (error) {
@@ -116,9 +204,32 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                 </div>
               </div>
             </div>
-            <div className="flex items-center space-x-2">
-              <div className={`w-3 h-3 rounded-full ${isHealthy ? 'bg-green-400' : 'bg-red-400'} animate-pulse`} />
-              <span className="text-sm">{isHealthy ? t(lang, 'aiAssistant.online') : t(lang, 'aiAssistant.offline')}</span>
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={() => setShowHistory(!showHistory)}
+                className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
+                title="Konuşma Geçmişi"
+              >
+                <MessageSquare className="w-5 h-5" />
+                <span className="hidden sm:inline">Geçmiş</span>
+                {conversations.length > 0 && (
+                  <span className="px-2 py-0.5 bg-white bg-opacity-30 rounded-full text-xs font-bold">
+                    {conversations.length}
+                  </span>
+                )}
+              </button>
+              <button
+                onClick={startNewConversation}
+                className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
+                title="Yeni Konuşma"
+              >
+                <Plus className="w-5 h-5" />
+                <span className="hidden sm:inline">Yeni</span>
+              </button>
+              <div className="flex items-center space-x-2">
+                <div className={`w-3 h-3 rounded-full ${isHealthy ? 'bg-green-400' : 'bg-red-400'} animate-pulse`} />
+                <span className="text-sm hidden md:inline">{isHealthy ? t(lang, 'aiAssistant.online') : t(lang, 'aiAssistant.offline')}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -234,6 +345,88 @@ export default function AIAssistantPage({ currentUser, onBack }) {
           </div>
         </div>
       </div>
+
+      {/* Conversation History Sidebar */}
+      {showHistory && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-end" onClick={() => setShowHistory(false)}>
+          <div 
+            className="bg-white w-full max-w-md h-full shadow-2xl overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-6 shadow-lg">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold flex items-center gap-2">
+                  <MessageSquare className="w-6 h-6" />
+                  Konuşma Geçmişi
+                </h2>
+                <button
+                  onClick={() => setShowHistory(false)}
+                  className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+              </div>
+              <p className="text-sm text-blue-100 mt-2">
+                {conversations.length} konuşma
+              </p>
+            </div>
+
+            <div className="p-4 space-y-3">
+              {conversations.length === 0 ? (
+                <div className="text-center py-12">
+                  <MessageSquare className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                  <p className="text-gray-500">Henüz konuşma yok</p>
+                  <p className="text-sm text-gray-400 mt-2">AI ile sohbet etmeye başlayın!</p>
+                </div>
+              ) : (
+                conversations.map(conv => (
+                  <div
+                    key={conv.id}
+                    className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${
+                      currentConversation?.id === conv.id
+                        ? 'border-purple-500 bg-purple-50'
+                        : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div 
+                        className="flex-1 min-w-0"
+                        onClick={() => loadConversation(conv)}
+                      >
+                        <h3 className="font-semibold text-gray-900 truncate">
+                          {conv.title}
+                        </h3>
+                        <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                          <Clock className="w-3 h-3" />
+                          <span>
+                            {new Date(conv.updated_at).toLocaleDateString('tr-TR', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          deleteConversation(conv.id)
+                        }}
+                        className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
+                        title="Sil"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
