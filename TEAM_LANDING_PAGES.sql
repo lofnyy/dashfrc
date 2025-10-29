@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS team_landing_pages (
 -- Enable RLS
 ALTER TABLE team_landing_pages ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "Anyone can view landing pages" ON team_landing_pages;
+DROP POLICY IF EXISTS "Anyone can manage landing pages" ON team_landing_pages;
+
 -- Policies
 -- Anyone can view active landing pages
 CREATE POLICY "Anyone can view landing pages" ON team_landing_pages
