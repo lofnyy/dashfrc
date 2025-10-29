@@ -251,6 +251,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
       <TeamSettingsPage
         team={team}
         currentUser={currentUser}
+        users={users}
         onBack={() => setShowSettings(false)}
         onUpdate={() => {
           loadData()
@@ -438,20 +439,6 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
             {isTeamOwner && (
               <>
                 <button
-                  onClick={() => setShowJoinRequests(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white rounded-lg font-medium transition-all shadow-lg relative"
-                >
-                  <div className="flex items-center space-x-2">
-                    <Bell className="w-5 h-5" />
-                    <span>Katılma İstekleri</span>
-                    {joinRequests.length > 0 && (
-                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                        {joinRequests.length}
-                      </span>
-                    )}
-                  </div>
-                </button>
-                <button
                   onClick={() => setShowLandingPageEditor(true)}
                   className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg font-medium transition-all shadow-lg"
                 >
@@ -462,11 +449,16 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                 </button>
                 <button
                   onClick={() => setShowSettings(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg"
+                  className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg relative"
                 >
                   <div className="flex items-center space-x-2">
                     <Settings className="w-5 h-5" />
                     <span>Ayarlar</span>
+                    {joinRequests.length > 0 && (
+                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                        {joinRequests.length}
+                      </span>
+                    )}
                   </div>
                 </button>
               </>

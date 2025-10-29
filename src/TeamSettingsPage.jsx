@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { ArrowLeft, Save, Trash2, AlertTriangle, Image, Palette, Shield, Info } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { ArrowLeft, Save, Trash2, AlertTriangle, Image, Palette, Shield, Info, UserCheck, UserX, Bell } from 'lucide-react'
 import { teamAPI } from './api'
 
-export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, onDelete }) {
+export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, onDelete, users }) {
   const [formData, setFormData] = useState({
     name: team.name || '',
     number: team.number || '',
@@ -17,8 +17,52 @@ export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, 
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [message, setMessage] = useState('')
+  const [joinRequests, setJoinRequests] = useState([])
+  const [loadingRequests, setLoadingRequests] = useState(true)
 
   const isOwner = team.createdBy === currentUser?.id
+
+  useEffect(() => {
+    if (isOwner) {
+      loadJoinRequests()
+    }
+  }, [team.id, isOwner])
+
+  const loadJoinRequests = async () => {
+    try {
+      setLoadingRequests(true)
+      const requests = await teamAPI.getJoinRequests(team.id)
+      setJoinRequests(requests)
+    } catch (error) {
+      console.error('İstekler yüklenemedi:', error)
+    } finally {
+      setLoadingRequests(false)
+    }
+  }
+
+  const handleApproveRequest = async (requestId) => {
+    try {
+      await teamAPI.approveJoinRequest(requestId, team.id, currentUser.id)
+      await loadJoinRequests()
+      setMessage('✅ İstek onaylandı!')
+      setTimeout(() => setMessage(''), 3000)
+    } catch (error) {
+      alert('İstek onaylanamadı: ' + error.message)
+    }
+  }
+
+  const handleRejectRequest = async (requestId) => {
+    try {
+      await teamAPI.rejectJoinRequest(requestId)
+      await loadJoinRequests()
+      setMessage('❌ İstek reddedildi')
+      setTimeout(() => setMessage(''), 3000)
+    } catch (error) {
+      alert('İstek reddedilemedi: ' + error.message)
+    }
+  }
+
+  const getUserById = (userId) => users?.find(u => u.id === userId)
 
   if (!isOwner) {
     return (
@@ -285,6 +329,83 @@ export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, 
               </p>
             </div>
           </label>
+        </div>
+
+        {/* Join Requests */}
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 bg-purple-100 rounded-xl">
+                <Bell className="w-6 h-6 text-purple-600" />
+              </div>
+              <h2 className="text-xl font-bold text-gray-900">Katılma İstekleri</h2>
+            </div>
+            {joinRequests.length > 0 && (
+              <span className="px-3 py-1 bg-red-500 text-white text-sm font-bold rounded-full">
+                {joinRequests.length}
+              </span>
+            )}
+          </div>
+
+          {loadingRequests ? (
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+              <p className="text-gray-500 mt-2">Yükleniyor...</p>
+            </div>
+          ) : joinRequests.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <Bell className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+              <p>Bekleyen katılma isteği yok</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {joinRequests.map(request => {
+                const user = getUserById(request.user_id)
+                return (
+                  <div
+                    key={request.id}
+                    className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold">
+                        {user?.username?.[0]?.toUpperCase() || '?'}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-gray-900">
+                          {user?.username || 'Bilinmeyen Kullanıcı'}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {new Date(request.created_at).toLocaleDateString('tr-TR', {
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric'
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => handleApproveRequest(request.id)}
+                        className="flex items-center space-x-1 px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors text-sm font-medium"
+                        title="Onayla"
+                      >
+                        <UserCheck className="w-4 h-4" />
+                        <span>Onayla</span>
+                      </button>
+                      <button
+                        onClick={() => handleRejectRequest(request.id)}
+                        className="flex items-center space-x-1 px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
+                        title="Reddet"
+                      >
+                        <UserX className="w-4 h-4" />
+                        <span>Reddet</span>
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
 
         {/* Save Button */}
