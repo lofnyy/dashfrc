@@ -963,7 +963,7 @@ function App() {
                     <span>
                       Hatalarla karşılaşırsanız{' '}
                       <a 
-                        href="https://github.com/lofnyy/dashfrc/issues" 
+                        href="https://github.com/lofnyy/dashfrc/issues/new?title=Hata%20Bildirimi&body=**Hata%20Açıklaması:**%0A%0A**Adımlar:**%0A1.%20%0A2.%20%0A3.%20%0A%0A**Beklenen%20Davranış:**%0A%0A**Gerçekleşen%20Davranış:**%0A%0A**Tarayıcı:**%20%0A**Versiyon:**%20v0.28.1" 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:text-blue-800 font-semibold underline"
