@@ -966,7 +966,7 @@ function App() {
                         href="https://github.com/lofnyy/dashfrc/issues" 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 underline font-semibold"
+                        className="text-blue-600 hover:text-blue-800 font-semibold underline"
                       >
                         buradan bildirin
                       </a>
