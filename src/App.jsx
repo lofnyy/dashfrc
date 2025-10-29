@@ -606,7 +606,7 @@ function App() {
                             <Eye className="w-4 h-4" />
                             <span>Detay</span>
                           </button>
-                          {!isOwner && (
+                          {!isOwner && isMemberOfTeam && (
                             <button
                               onClick={() => handleLeaveTeam(team.id)}
                               className="flex-1 px-3 sm:px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-xs sm:text-sm"
