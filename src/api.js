@@ -262,6 +262,37 @@ export const teamAPI = {
     return { message: 'Katılma isteği gönderildi' }
   },
 
+  // Check if user has pending request for team
+  hasPendingRequest: async (teamId, userId) => {
+    const { data, error } = await supabase
+      .from('join_requests')
+      .select('id')
+      .eq('team_id', teamId)
+      .eq('user_id', userId)
+      .eq('status', 'pending')
+      .single()
+
+    if (error && error.code !== 'PGRST116') {
+      console.error('Error checking request:', error)
+      return false
+    }
+
+    return !!data
+  },
+
+  // Cancel join request
+  cancelJoinRequest: async (teamId, userId) => {
+    const { error } = await supabase
+      .from('join_requests')
+      .delete()
+      .eq('team_id', teamId)
+      .eq('user_id', userId)
+      .eq('status', 'pending')
+
+    if (error) throw new Error(error.message)
+    return { message: 'İstek geri çekildi' }
+  },
+
   getJoinRequests: async (teamId) => {
     const { data, error } = await supabase
       .from('join_requests')

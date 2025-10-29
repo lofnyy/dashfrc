@@ -33,7 +33,7 @@ function App() {
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [activeTab, setActiveTab] = useState('all') // 'all' or 'my-teams'
   const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials', 'ai-assistant', 'profile'
-  const [requestedTeams, setRequestedTeams] = useState(new Set()) // Track requested teams
+  const [pendingRequests, setPendingRequests] = useState(new Set()) // Track teams with pending requests
 
   // Load data from API and localStorage
   useEffect(() => {
@@ -70,6 +70,11 @@ function App() {
       setUsers(usersData)
       setTeams(teamsData)
       
+      // Load pending requests if user is logged in
+      if (currentUser) {
+        await loadPendingRequests(teamsData)
+      }
+      
       // Restore selected team if in team-detail mode
       const savedTeamId = localStorage.getItem('selectedTeamId')
       const savedViewMode = localStorage.getItem('viewMode')
@@ -85,6 +90,25 @@ function App() {
       }
     } catch (error) {
       console.error('Veri yüklenirken hata:', error)
+    }
+  }
+
+  const loadPendingRequests = async (teamsData) => {
+    if (!currentUser) return
+    
+    try {
+      const pending = new Set()
+      await Promise.all(
+        teamsData.map(async (team) => {
+          const hasPending = await teamAPI.hasPendingRequest(team.id, currentUser.id)
+          if (hasPending) {
+            pending.add(team.id)
+          }
+        })
+      )
+      setPendingRequests(pending)
+    } catch (error) {
+      console.error('Pending requests yüklenemedi:', error)
     }
   }
 
@@ -220,10 +244,27 @@ function App() {
 
     try {
       await teamAPI.requestJoin(teamId, currentUser.id)
-      // Add to requested teams set
-      setRequestedTeams(prev => new Set([...prev, teamId]))
+      // Add to pending requests set
+      setPendingRequests(prev => new Set([...prev, teamId]))
       // Show success message
       alert('✅ Katılma isteği gönderildi! Takım sahibi onayladığında takıma katılacaksınız.')
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  const handleCancelRequest = async (teamId) => {
+    if (!currentUser) return
+
+    try {
+      await teamAPI.cancelJoinRequest(teamId, currentUser.id)
+      // Remove from pending requests set
+      setPendingRequests(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(teamId)
+        return newSet
+      })
+      alert('✅ İstek geri çekildi.')
     } catch (error) {
       alert(error.message)
     }
@@ -628,15 +669,13 @@ function App() {
                             <Eye className="w-4 h-4" />
                             <span>Detay</span>
                           </button>
-                          {requestedTeams.has(team.id) ? (
+                          {pendingRequests.has(team.id) ? (
                             <button
-                              disabled
-                              className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium text-xs sm:text-sm cursor-not-allowed"
+                              onClick={() => handleCancelRequest(team.id)}
+                              className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded-lg transition-colors font-medium text-xs sm:text-sm"
                             >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                              </svg>
-                              <span>İstek Gönderildi</span>
+                              <X className="w-4 h-4" />
+                              <span>İsteği Geri Çek</span>
                             </button>
                           ) : (
                             <button
