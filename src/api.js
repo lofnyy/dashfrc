@@ -1089,3 +1089,178 @@ export const teamLandingPageAPI = {
     return { message: 'Durum güncellendi' }
   }
 }
+
+// Task Management API
+export const taskManagementAPI = {
+  // Columns
+  getColumns: async (teamId) => {
+    const { data, error } = await supabase
+      .from('task_columns')
+      .select('*')
+      .eq('team_id', teamId)
+      .order('position')
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  createColumn: async (teamId, title, color) => {
+    // Get max position
+    const { data: columns } = await supabase
+      .from('task_columns')
+      .select('position')
+      .eq('team_id', teamId)
+      .order('position', { ascending: false })
+      .limit(1)
+
+    const position = columns && columns.length > 0 ? columns[0].position + 1 : 0
+
+    const { data, error } = await supabase
+      .from('task_columns')
+      .insert([{ team_id: teamId, title, color, position }])
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  updateColumn: async (columnId, updates) => {
+    const { error } = await supabase
+      .from('task_columns')
+      .update(updates)
+      .eq('id', columnId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Kolon güncellendi' }
+  },
+
+  deleteColumn: async (columnId) => {
+    const { error } = await supabase
+      .from('task_columns')
+      .delete()
+      .eq('id', columnId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Kolon silindi' }
+  },
+
+  // Cards
+  getCards: async (teamId) => {
+    const { data, error } = await supabase
+      .from('task_cards')
+      .select(`
+        *,
+        task_card_labels (
+          label_id,
+          task_labels (*)
+        )
+      `)
+      .eq('team_id', teamId)
+      .order('position')
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  createCard: async (columnId, teamId, title, description, assignedTo, createdBy) => {
+    // Get max position in column
+    const { data: cards } = await supabase
+      .from('task_cards')
+      .select('position')
+      .eq('column_id', columnId)
+      .order('position', { ascending: false })
+      .limit(1)
+
+    const position = cards && cards.length > 0 ? cards[0].position + 1 : 0
+
+    const { data, error } = await supabase
+      .from('task_cards')
+      .insert([{
+        column_id: columnId,
+        team_id: teamId,
+        title,
+        description,
+        assigned_to: assignedTo,
+        created_by: createdBy,
+        position
+      }])
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  updateCard: async (cardId, updates) => {
+    const { error } = await supabase
+      .from('task_cards')
+      .update(updates)
+      .eq('id', cardId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Kart güncellendi' }
+  },
+
+  deleteCard: async (cardId) => {
+    const { error } = await supabase
+      .from('task_cards')
+      .delete()
+      .eq('id', cardId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Kart silindi' }
+  },
+
+  moveCard: async (cardId, newColumnId, newPosition) => {
+    const { error } = await supabase
+      .from('task_cards')
+      .update({ column_id: newColumnId, position: newPosition })
+      .eq('id', cardId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Kart taşındı' }
+  },
+
+  // Labels
+  getLabels: async (teamId) => {
+    const { data, error } = await supabase
+      .from('task_labels')
+      .select('*')
+      .eq('team_id', teamId)
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  createLabel: async (teamId, name, color) => {
+    const { data, error } = await supabase
+      .from('task_labels')
+      .insert([{ team_id: teamId, name, color }])
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  addLabelToCard: async (cardId, labelId) => {
+    const { error } = await supabase
+      .from('task_card_labels')
+      .insert([{ card_id: cardId, label_id: labelId }])
+
+    if (error) throw new Error(error.message)
+    return { message: 'Etiket eklendi' }
+  },
+
+  removeLabelFromCard: async (cardId, labelId) => {
+    const { error } = await supabase
+      .from('task_card_labels')
+      .delete()
+      .eq('card_id', cardId)
+      .eq('label_id', labelId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Etiket kaldırıldı' }
+  }
+}
