@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus } from 'lucide-react'
-import { taskAPI, postAPI, teamAPI } from './api'
+import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit } from 'lucide-react'
+import { taskAPI, postAPI, teamAPI, teamLandingPageAPI } from './api'
 import TutorialsPage from './TutorialsPage'
+import TeamLandingPageEditor from './TeamLandingPageEditor'
 
 export default function TeamDetailPage({ team, currentUser, users, onBack, onLeaveTeam, onDeleteTeam }) {
   const [newTaskTitle, setNewTaskTitle] = useState('')
@@ -11,6 +12,8 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [showSocialFeed, setShowSocialFeed] = useState(false)
   const [showTutorials, setShowTutorials] = useState(false)
   const [showJoinRequests, setShowJoinRequests] = useState(false)
+  const [showLandingPageEditor, setShowLandingPageEditor] = useState(false)
+  const [landingPage, setLandingPage] = useState(null)
   const [posts, setPosts] = useState([])
   const [tasks, setTasks] = useState([])
   const [joinRequests, setJoinRequests] = useState([])
@@ -26,7 +29,8 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
     try {
       const promises = [
         taskAPI.getAll(team.id),
-        postAPI.getAll(team.id)
+        postAPI.getAll(team.id),
+        teamLandingPageAPI.get(team.id)
       ]
       
       // Load join requests if owner
@@ -37,8 +41,9 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
       const results = await Promise.all(promises)
       setTasks(results[0])
       setPosts(results[1])
-      if (isTeamOwner && results[2]) {
-        setJoinRequests(results[2])
+      setLandingPage(results[2])
+      if (isTeamOwner && results[3]) {
+        setJoinRequests(results[3])
       }
     } catch (error) {
       console.error('Veri yüklenirken hata:', error)
@@ -238,6 +243,70 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const days = getDaysInMonth(selectedDate)
   const weekDays = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
 
+  // Show landing page editor if owner wants to edit
+  if (showLandingPageEditor) {
+    return (
+      <TeamLandingPageEditor
+        team={team}
+        onBack={() => setShowLandingPageEditor(false)}
+      />
+    )
+  }
+
+  // Show custom landing page for non-members if active
+  if (!isMember && landingPage?.is_active) {
+    const customContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>
+            body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+            ${landingPage.css_content}
+          </style>
+        </head>
+        <body>
+          ${landingPage.html_content}
+          <script>
+            ${landingPage.js_content}
+          </script>
+        </body>
+      </html>
+    `
+    
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex items-center justify-between">
+              <button
+                onClick={onBack}
+                className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" />
+                <span>Geri</span>
+              </button>
+              <div className="text-center">
+                <h1 className="text-2xl font-bold">{team.name}</h1>
+                <p className="text-sm text-blue-100">#{team.number}</p>
+              </div>
+              <div className="w-24"></div>
+            </div>
+          </div>
+        </header>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <iframe
+            srcDoc={customContent}
+            className="w-full min-h-screen border-0"
+            title="Team Landing Page"
+            sandbox="allow-scripts"
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -346,21 +415,32 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               </div>
             </button>
             {isTeamOwner && (
-            <button
-              onClick={() => setShowJoinRequests(true)}
-              className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white rounded-lg font-medium transition-all shadow-lg relative"
-            >
-              <div className="flex items-center space-x-2">
-                <Bell className="w-5 h-5" />
-                <span>Katılma İstekleri</span>
-                {joinRequests.length > 0 && (
-                  <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                    {joinRequests.length}
-                  </span>
-                )}
-              </div>
-            </button>
-          )}
+              <>
+                <button
+                  onClick={() => setShowJoinRequests(true)}
+                  className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white rounded-lg font-medium transition-all shadow-lg relative"
+                >
+                  <div className="flex items-center space-x-2">
+                    <Bell className="w-5 h-5" />
+                    <span>Katılma İstekleri</span>
+                    {joinRequests.length > 0 && (
+                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                        {joinRequests.length}
+                      </span>
+                    )}
+                  </div>
+                </button>
+                <button
+                  onClick={() => setShowLandingPageEditor(true)}
+                  className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg font-medium transition-all shadow-lg"
+                >
+                  <div className="flex items-center space-x-2">
+                    <Edit className="w-5 h-5" />
+                    <span>Karşılama Sayfası</span>
+                  </div>
+                </button>
+              </>
+            )}
         </div>
             ) : (
               <div className="text-center py-12 bg-white rounded-xl shadow-md">

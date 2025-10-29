@@ -1047,3 +1047,50 @@ export const userProfileAPI = {
     return data
   }
 }
+
+// Team Landing Page API calls
+export const teamLandingPageAPI = {
+  // Get landing page for team
+  get: async (teamId) => {
+    const { data, error } = await supabase
+      .from('team_landing_pages')
+      .select('*')
+      .eq('team_id', teamId)
+      .single()
+
+    if (error && error.code !== 'PGRST116') {
+      throw new Error(error.message)
+    }
+    return data
+  },
+
+  // Create or update landing page
+  upsert: async (teamId, content) => {
+    const { data, error } = await supabase
+      .from('team_landing_pages')
+      .upsert({
+        team_id: teamId,
+        html_content: content.html,
+        css_content: content.css,
+        js_content: content.js,
+        is_active: content.isActive,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'team_id'
+      })
+
+    if (error) throw new Error(error.message)
+    return { message: 'Landing page kaydedildi' }
+  },
+
+  // Toggle active status
+  toggleActive: async (teamId, isActive) => {
+    const { error } = await supabase
+      .from('team_landing_pages')
+      .update({ is_active: isActive })
+      .eq('team_id', teamId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Durum güncellendi' }
+  }
+}
