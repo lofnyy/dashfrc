@@ -241,19 +241,14 @@ export const teamAPI = {
       throw new Error('Zaten bu takımın üyesisiniz')
     }
 
-    // Check if already requested
-    const { data: existingRequest } = await supabase
+    // Delete any old requests (approved, rejected, or pending)
+    await supabase
       .from('join_requests')
-      .select('*')
+      .delete()
       .eq('team_id', teamId)
       .eq('user_id', userId)
-      .eq('status', 'pending')
-      .single()
 
-    if (existingRequest) {
-      throw new Error('Zaten katılma isteği gönderdiniz')
-    }
-
+    // Create new request
     const { error } = await supabase
       .from('join_requests')
       .insert([{ team_id: teamId, user_id: userId }])
