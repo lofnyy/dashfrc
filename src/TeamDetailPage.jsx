@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit, Settings } from 'lucide-react'
-import { taskAPI, postAPI, teamAPI, teamLandingPageAPI } from './api'
+import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, Settings } from 'lucide-react'
+import { taskAPI, postAPI, teamLandingPageAPI } from './api'
 import TutorialsPage from './TutorialsPage'
-import TeamLandingPageEditor from './TeamLandingPageEditor'
 import TeamSettingsPage from './TeamSettingsPage'
 
 export default function TeamDetailPage({ team, currentUser, users, onBack, onLeaveTeam, onDeleteTeam }) {
@@ -12,13 +11,10 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(null)
   const [showSocialFeed, setShowSocialFeed] = useState(false)
   const [showTutorials, setShowTutorials] = useState(false)
-  const [showJoinRequests, setShowJoinRequests] = useState(false)
-  const [showLandingPageEditor, setShowLandingPageEditor] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [landingPage, setLandingPage] = useState(null)
   const [posts, setPosts] = useState([])
   const [tasks, setTasks] = useState([])
-  const [joinRequests, setJoinRequests] = useState([])
   const [newPostContent, setNewPostContent] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -29,48 +25,17 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
 
   const loadData = async () => {
     try {
-      const promises = [
+      const [tasksData, postsData, landingPageData] = await Promise.all([
         taskAPI.getAll(team.id),
         postAPI.getAll(team.id),
         teamLandingPageAPI.get(team.id)
-      ]
+      ])
       
-      // Load join requests if owner
-      if (isTeamOwner) {
-        promises.push(teamAPI.getJoinRequests(team.id))
-      }
-      
-      const results = await Promise.all(promises)
-      setTasks(results[0])
-      setPosts(results[1])
-      setLandingPage(results[2])
-      if (isTeamOwner && results[3]) {
-        setJoinRequests(results[3])
-      }
+      setTasks(tasksData)
+      setPosts(postsData)
+      setLandingPage(landingPageData)
     } catch (error) {
       console.error('Veri yüklenirken hata:', error)
-    }
-  }
-
-  const handleApproveRequest = async (requestId) => {
-    try {
-      await teamAPI.approveJoinRequest(requestId, team.id, currentUser.id)
-      // Reload data
-      await loadData()
-      alert('Katılma isteği onaylandı!')
-    } catch (error) {
-      alert(error.message)
-    }
-  }
-
-  const handleRejectRequest = async (requestId) => {
-    try {
-      await teamAPI.rejectJoinRequest(requestId, team.id, currentUser.id)
-      // Reload data
-      await loadData()
-      alert('Katılma isteği reddedildi.')
-    } catch (error) {
-      alert(error.message)
     }
   }
 
@@ -251,6 +216,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
       <TeamSettingsPage
         team={team}
         currentUser={currentUser}
+        users={users}
         onBack={() => setShowSettings(false)}
         onUpdate={() => {
           loadData()
@@ -260,16 +226,6 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
           onDeleteTeam(team.id)
           onBack()
         }}
-      />
-    )
-  }
-
-  // Show landing page editor if owner wants to edit
-  if (showLandingPageEditor) {
-    return (
-      <TeamLandingPageEditor
-        team={team}
-        onBack={() => setShowLandingPageEditor(false)}
       />
     )
   }
@@ -436,40 +392,15 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               </div>
             </button>
             {isTeamOwner && (
-              <>
-                <button
-                  onClick={() => setShowJoinRequests(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white rounded-lg font-medium transition-all shadow-lg relative"
-                >
-                  <div className="flex items-center space-x-2">
-                    <Bell className="w-5 h-5" />
-                    <span>Katılma İstekleri</span>
-                    {joinRequests.length > 0 && (
-                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                        {joinRequests.length}
-                      </span>
-                    )}
-                  </div>
-                </button>
-                <button
-                  onClick={() => setShowLandingPageEditor(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg font-medium transition-all shadow-lg"
-                >
-                  <div className="flex items-center space-x-2">
-                    <Edit className="w-5 h-5" />
-                    <span>Karşılama Sayfası</span>
-                  </div>
-                </button>
-                <button
-                  onClick={() => setShowSettings(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg"
-                >
-                  <div className="flex items-center space-x-2">
-                    <Settings className="w-5 h-5" />
-                    <span>Ayarlar</span>
-                  </div>
-                </button>
-              </>
+              <button
+                onClick={() => setShowSettings(true)}
+                className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg"
+              >
+                <div className="flex items-center space-x-2">
+                  <Settings className="w-5 h-5" />
+                  <span>Ayarlar</span>
+                </div>
+              </button>
             )}
         </div>
             ) : (
@@ -830,88 +761,6 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
         ) : null}
       </div>
         </>
-      )}
-
-      {/* Join Requests Modal */}
-      {showJoinRequests && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center">
-                <Bell className="w-6 h-6 mr-2 text-purple-500" />
-                Katılma İstekleri
-                {joinRequests.length > 0 && (
-                  <span className="ml-2 px-2 py-1 bg-purple-100 text-purple-700 text-sm font-bold rounded-full">
-                    {joinRequests.length}
-                  </span>
-                )}
-              </h2>
-              <button
-                onClick={() => setShowJoinRequests(false)}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5 text-gray-500" />
-              </button>
-            </div>
-
-            <div className="p-6">
-              {joinRequests.length === 0 ? (
-                <div className="text-center py-12">
-                  <Bell className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                  <p className="text-gray-500 text-lg">Bekleyen katılma isteği yok</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {joinRequests.map(request => (
-                    <div
-                      key={request.id}
-                      className="bg-gray-50 rounded-lg p-4 border border-gray-200 hover:border-purple-300 transition-colors"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center">
-                            <Users className="w-6 h-6 text-white" />
-                          </div>
-                          <div>
-                            <p className="font-semibold text-gray-900">{request.user?.username}</p>
-                            <p className="text-sm text-gray-500">{request.user?.email}</p>
-                            <p className="text-xs text-gray-400 mt-1">
-                              {new Date(request.created_at).toLocaleDateString('tr-TR', {
-                                year: 'numeric',
-                                month: 'long',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex space-x-2">
-                          <button
-                            onClick={() => handleApproveRequest(request.id)}
-                            className="flex items-center space-x-1 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors font-medium"
-                            title="Onayla"
-                          >
-                            <UserCheck className="w-4 h-4" />
-                            <span>Onayla</span>
-                          </button>
-                          <button
-                            onClick={() => handleRejectRequest(request.id)}
-                            className="flex items-center space-x-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors font-medium"
-                            title="Reddet"
-                          >
-                            <UserX className="w-4 h-4" />
-                            <span>Reddet</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
       )}
     </div>
   )
