@@ -30,14 +30,14 @@ export const AI_MODELS = {
     temperature: 0.7,
     maxTokens: 2000
   },
-  'codellama:latest': {
-    name: 'Code Llama',
+  'codellama:7b': {
+    name: 'Code Llama 7B',
     provider: 'ollama',
-    description: 'Kod yazma konusunda uzman',
+    description: 'Kod yazma ve debugging konusunda uzman',
     icon: '💻',
     apiUrl: import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate',
-    temperature: 0.5,
-    maxTokens: 2000
+    temperature: 0.3,
+    maxTokens: 4000
   },
   'gemma2:latest': {
     name: 'Gemma 2 (9B)',
