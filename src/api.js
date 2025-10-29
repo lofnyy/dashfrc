@@ -944,3 +944,75 @@ export const aiConversationAPI = {
     return data
   }
 }
+
+// User Profile API calls
+export const userProfileAPI = {
+  // Get user profile
+  get: async (userId) => {
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('user_id', userId)
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  // Update user profile
+  update: async (userId, profileData) => {
+    const { error } = await supabase
+      .from('user_profiles')
+      .update({
+        ...profileData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('user_id', userId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Profil güncellendi' }
+  },
+
+  // Get user statistics
+  getStats: async (userId) => {
+    const { data, error } = await supabase
+      .from('user_statistics')
+      .select('*')
+      .eq('user_id', userId)
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  // Update user statistics
+  updateStats: async (userId, stats) => {
+    const { error } = await supabase
+      .from('user_statistics')
+      .update({
+        ...stats,
+        updated_at: new Date().toISOString()
+      })
+      .eq('user_id', userId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'İstatistikler güncellendi' }
+  },
+
+  // Increment AI message count
+  incrementAIMessages: async (userId) => {
+    const { data, error } = await supabase.rpc('increment_ai_messages', {
+      p_user_id: userId
+    })
+
+    if (error) {
+      // Fallback: manual increment
+      const stats = await userProfileAPI.getStats(userId)
+      await userProfileAPI.updateStats(userId, {
+        ai_messages_sent: (stats.ai_messages_sent || 0) + 1,
+        last_active_at: new Date().toISOString()
+      })
+    }
+    return data
+  }
+}

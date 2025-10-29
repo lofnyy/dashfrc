@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot, AlertCircle, X } from 'lucide-react'
+import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot, AlertCircle, X, User } from 'lucide-react'
 import { userAPI, teamAPI } from './api'
 import TeamDetailPage from './TeamDetailPage'
 import TutorialsPage from './TutorialsPage'
 import AIAssistantPage from './AIAssistantPage'
+import UserProfilePage from './UserProfilePage'
 
 const APP_VERSION = '0.28.1'
 
@@ -31,7 +32,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [activeTab, setActiveTab] = useState('all') // 'all' or 'my-teams'
-  const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials', 'ai-assistant'
+  const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials', 'ai-assistant', 'profile'
 
   // Load data from API and localStorage
   useEffect(() => {
@@ -309,6 +310,16 @@ function App() {
     )
   }
 
+  // Show Profile page
+  if (viewMode === 'profile') {
+    return (
+      <UserProfilePage
+        currentUser={currentUser}
+        onBack={() => setViewMode('home')}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -349,6 +360,14 @@ function App() {
                   <span className="text-xs sm:text-sm text-gray-600 hidden md:inline">
                     Hoş geldin, <span className="font-semibold text-gray-900">{currentUser.username}</span>
                   </span>
+                  <button
+                    onClick={() => setViewMode('profile')}
+                    className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition-colors font-medium text-xs sm:text-sm"
+                    title="Profilim"
+                  >
+                    <User className="w-4 h-4" />
+                    <span className="hidden sm:inline">Profil</span>
+                  </button>
                   <button
                     onClick={handleLogout}
                     className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-xs sm:text-sm"
