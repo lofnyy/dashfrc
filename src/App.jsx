@@ -956,11 +956,21 @@ function App() {
                 <ul className="space-y-2 text-sm text-gray-700">
                   <li className="flex items-start">
                     <span className="mr-2">•</span>
-                    <span>Verileriniz güvenli bir şekilde Supabase'de saklanmaktadır</span>
+                    <span>Verileriniz güvenli bir şekilde saklanmaktadır</span>
                   </li>
                   <li className="flex items-start">
                     <span className="mr-2">•</span>
-                    <span>Hatalarla karşılaşırsanız lütfen bildirin</span>
+                    <span>
+                      Hatalarla karşılaşırsanız{' '}
+                      <a 
+                        href="https://github.com/lofnyy/dashfrc/issues" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-800 underline font-semibold"
+                      >
+                        buradan bildirin
+                      </a>
+                    </span>
                   </li>
                   <li className="flex items-start">
                     <span className="mr-2">•</span>
