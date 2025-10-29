@@ -81,6 +81,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
 
   const getUserById = (userId) => users.find(u => u.id === userId)
   const isTeamOwner = team.createdBy === currentUser?.id
+  const isMember = team.members?.includes(currentUser?.id)
   const teamTasks = tasks.filter(t => t.teamId === team.id)
 
   const handleSubmit = async (e) => {
@@ -301,48 +302,50 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
           {/* Main Content */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             {/* Toggle Buttons */}
-            <div className="mb-6 flex justify-center space-x-4">
-              <button
-                onClick={() => setShowSocialFeed(false)}
-                className={`px-6 py-3 rounded-lg font-medium transition-all ${
-                  !showSocialFeed
-                    ? 'bg-blue-500 text-white shadow-lg'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <div className="flex items-center space-x-2">
-              <Users className="w-5 h-5" />
-              <span>Takım & Görevler</span>
-            </div>
-          </button>
-          <button
-            onClick={() => setShowSocialFeed(true)}
-            className={`px-6 py-3 rounded-lg font-medium transition-all ${
-              showSocialFeed
-                ? 'bg-blue-500 text-white shadow-lg'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <div className="flex items-center space-x-2">
-              <MessageSquare className="w-5 h-5" />
-              <span>Sosyal Feed</span>
-              {posts.length > 0 && (
-                <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                  {posts.length}
-                </span>
-              )}
-            </div>
-          </button>
-          <button
-            onClick={() => setShowTutorials(true)}
-            className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium transition-all shadow-lg"
-          >
-            <div className="flex items-center space-x-2">
-              <BookOpen className="w-5 h-5" />
-              <span>Takım Eğitimleri</span>
-            </div>
-          </button>
-          {isTeamOwner && (
+            {/* Show tabs only for team members */}
+            {isMember ? (
+              <div className="mb-6 flex justify-center space-x-4">
+                <button
+                  onClick={() => setShowSocialFeed(false)}
+                  className={`px-6 py-3 rounded-lg font-medium transition-all ${
+                    !showSocialFeed
+                      ? 'bg-blue-500 text-white shadow-lg'
+                  : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              <div className="flex items-center space-x-2">
+                <Users className="w-5 h-5" />
+                <span>Takım & Görevler</span>
+              </div>
+            </button>
+            <button
+              onClick={() => setShowSocialFeed(true)}
+              className={`px-6 py-3 rounded-lg font-medium transition-all ${
+                showSocialFeed
+                  ? 'bg-blue-500 text-white shadow-lg'
+                  : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              <div className="flex items-center space-x-2">
+                <MessageSquare className="w-5 h-5" />
+                <span>Sosyal Feed</span>
+                {posts.length > 0 && (
+                  <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                    {posts.length}
+                  </span>
+                )}
+              </div>
+            </button>
+            <button
+              onClick={() => setShowTutorials(true)}
+              className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium transition-all shadow-lg"
+            >
+              <div className="flex items-center space-x-2">
+                <BookOpen className="w-5 h-5" />
+                <span>Takım Eğitimleri</span>
+              </div>
+            </button>
+            {isTeamOwner && (
             <button
               onClick={() => setShowJoinRequests(true)}
               className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white rounded-lg font-medium transition-all shadow-lg relative"
@@ -359,8 +362,17 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
             </button>
           )}
         </div>
+            ) : (
+              <div className="text-center py-12 bg-white rounded-xl shadow-md">
+                <Users className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+                <h3 className="text-xl font-semibold text-gray-600 mb-2">Takıma Katılın</h3>
+                <p className="text-gray-500">
+                  Takım içeriğini görmek için önce takıma katılmanız gerekiyor.
+                </p>
+              </div>
+            )}
 
-        {showSocialFeed ? (
+        {isMember && showSocialFeed ? (
           /* Social Feed View */
           <div className="max-w-2xl mx-auto">
             <div className="bg-white rounded-xl shadow-md p-6 mb-6">
@@ -449,7 +461,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               )}
             </div>
           </div>
-        ) : (
+        ) : isMember ? (
           /* Team & Tasks View */
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Left Sidebar - Team Members */}
@@ -499,7 +511,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               </div>
               
               {/* Leave Team Button */}
-              {currentUser && !isTeamOwner && (
+              {currentUser && !isTeamOwner && isMember && (
                 <button
                   onClick={() => {
                     if (confirm('Takımdan ayrılmak istediğinizden emin misiniz?')) {
@@ -705,7 +717,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
             </div>
             </div>
           </div>
-        )}
+        ) : null}
       </div>
         </>
       )}
