@@ -12,6 +12,17 @@ CREATE TABLE IF NOT EXISTS join_requests (
 -- Enable RLS
 ALTER TABLE join_requests ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "Anyone can view join requests" ON join_requests;
+DROP POLICY IF EXISTS "Anyone can create requests" ON join_requests;
+DROP POLICY IF EXISTS "Anyone can delete requests" ON join_requests;
+DROP POLICY IF EXISTS "Anyone can update requests" ON join_requests;
+DROP POLICY IF EXISTS "Team owners can view requests" ON join_requests;
+DROP POLICY IF EXISTS "Users can view own requests" ON join_requests;
+DROP POLICY IF EXISTS "Users can create requests" ON join_requests;
+DROP POLICY IF EXISTS "Users can delete own pending requests" ON join_requests;
+DROP POLICY IF EXISTS "Team owners can update requests" ON join_requests;
+
 -- Policies (without auth.uid() - we handle auth in the app layer)
 -- Allow all authenticated users to view requests
 CREATE POLICY "Anyone can view join requests" ON join_requests
