@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot } from 'lucide-react'
+import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot, AlertCircle, X } from 'lucide-react'
 import { userAPI, teamAPI } from './api'
 import TeamDetailPage from './TeamDetailPage'
 import TutorialsPage from './TutorialsPage'
 import AIAssistantPage from './AIAssistantPage'
+
+const APP_VERSION = '0.28.1'
 
 function App() {
   const [currentUser, setCurrentUser] = useState(null)
@@ -12,6 +14,7 @@ function App() {
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [showRegisterModal, setShowRegisterModal] = useState(false)
   const [showCreateTeamModal, setShowCreateTeamModal] = useState(false)
+  const [showBetaWarning, setShowBetaWarning] = useState(false)
   const [loginUsername, setLoginUsername] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
   const [registerUsername, setRegisterUsername] = useState('')
@@ -42,8 +45,19 @@ function App() {
       setViewMode(savedViewMode)
     }
     
+    // Check if beta warning was shown for this version
+    const betaWarningShown = localStorage.getItem('betaWarningShown')
+    if (betaWarningShown !== APP_VERSION) {
+      setShowBetaWarning(true)
+    }
+    
     loadData()
   }, [])
+
+  const closeBetaWarning = () => {
+    setShowBetaWarning(false)
+    localStorage.setItem('betaWarningShown', APP_VERSION)
+  }
 
   const loadData = async () => {
     try {
@@ -893,6 +907,88 @@ function App() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Beta Warning Popup */}
+      {showBetaWarning && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-scale-in">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-yellow-500 via-orange-500 to-red-500 p-6 text-white">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="p-3 bg-white bg-opacity-20 rounded-xl">
+                    <AlertCircle className="w-8 h-8" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold">Beta Sürüm</h2>
+                    <p className="text-sm text-yellow-100">Versiyon {APP_VERSION}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={closeBetaWarning}
+                  className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 space-y-4">
+              <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-lg">
+                <h3 className="font-bold text-gray-900 mb-2 flex items-center">
+                  <AlertCircle className="w-5 h-5 mr-2 text-yellow-600" />
+                  Geliştirme Aşamasında
+                </h3>
+                <p className="text-sm text-gray-700 leading-relaxed">
+                  DashFRC şu anda <strong>beta aşamasında</strong> olup aktif olarak geliştirilmektedir. 
+                  Bazı özellikler eksik veya hatalı olabilir.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-semibold text-gray-900 flex items-center">
+                  📋 Bilmeniz Gerekenler:
+                </h4>
+                <ul className="space-y-2 text-sm text-gray-700">
+                  <li className="flex items-start">
+                    <span className="mr-2">•</span>
+                    <span>Verileriniz güvenli bir şekilde Supabase'de saklanmaktadır</span>
+                  </li>
+                  <li className="flex items-start">
+                    <span className="mr-2">•</span>
+                    <span>Hatalarla karşılaşırsanız lütfen bildirin</span>
+                  </li>
+                  <li className="flex items-start">
+                    <span className="mr-2">•</span>
+                    <span>Yeni özellikler düzenli olarak eklenmektedir</span>
+                  </li>
+                  <li className="flex items-start">
+                    <span className="mr-2">•</span>
+                    <span>Geri bildirimleriniz bizim için çok değerli!</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  💡 <strong>İpucu:</strong> Bu uyarı her yeni sürümde bir kez gösterilir.
+                </p>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="bg-gray-50 px-6 py-4 flex justify-end space-x-3">
+              <button
+                onClick={closeBetaWarning}
+                className="px-6 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-lg transition-all font-medium shadow-lg"
+              >
+                Anladım, Devam Et
+              </button>
+            </div>
           </div>
         </div>
       )}
