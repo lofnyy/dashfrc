@@ -68,6 +68,34 @@ if (isNgrokUrl && !isLocalhost) {
 }
 
 export const aiService = {
+  // Get available models from Ollama
+  getAvailableModels: async () => {
+    try {
+      const response = await fetch(AI_API_URL.replace('/api/generate', '/api/tags'), {
+        method: 'GET',
+      })
+      
+      if (!response.ok) {
+        console.error('Failed to fetch models')
+        return Object.keys(AI_MODELS) // Return all models as fallback
+      }
+
+      const data = await response.json()
+      const availableModelNames = data.models?.map(m => m.name) || []
+      
+      // Filter AI_MODELS to only include available ones
+      const available = Object.keys(AI_MODELS).filter(modelId => 
+        availableModelNames.some(name => name.includes(modelId.split(':')[0]))
+      )
+      
+      console.log('Available models:', available)
+      return available.length > 0 ? available : Object.keys(AI_MODELS)
+    } catch (error) {
+      console.error('Error fetching models:', error)
+      return Object.keys(AI_MODELS) // Return all models as fallback
+    }
+  },
+
   // Send message to AI with selected model
   chat: async (message, conversationHistory = [], selectedModel = DEFAULT_MODEL) => {
     try {

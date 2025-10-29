@@ -15,6 +15,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
   const [showHistory, setShowHistory] = useState(false)
   const [selectedModel, setSelectedModel] = useState('llama3.1:latest')
   const [showModelSelector, setShowModelSelector] = useState(false)
+  const [availableModels, setAvailableModels] = useState([])
   const messagesEndRef = useRef(null)
 
   useEffect(() => {
@@ -51,7 +52,20 @@ export default function AIAssistantPage({ currentUser, onBack }) {
   useEffect(() => {
     // Check AI service health on mount
     checkHealth()
+    // Load available models
+    loadAvailableModels()
   }, [])
+
+  const loadAvailableModels = async () => {
+    try {
+      const models = await aiService.getAvailableModels()
+      setAvailableModels(models)
+      console.log('Loaded available models:', models)
+    } catch (error) {
+      console.error('Failed to load models:', error)
+      setAvailableModels(Object.keys(AI_MODELS))
+    }
+  }
 
   const loadConversations = async () => {
     try {
@@ -234,10 +248,23 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                   <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl z-50 overflow-hidden">
                     <div className="p-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white">
                       <h3 className="font-bold">AI Model Seç</h3>
-                      <p className="text-xs text-purple-100">Farklı modeller farklı yeteneklere sahiptir</p>
+                      <p className="text-xs text-purple-100">
+                        {availableModels.length > 0 
+                          ? `${availableModels.length} model mevcut`
+                          : 'Modeller yükleniyor...'}
+                      </p>
                     </div>
                     <div className="max-h-96 overflow-y-auto">
-                      {Object.entries(AI_MODELS).map(([modelId, model]) => (
+                      {availableModels.length === 0 ? (
+                        <div className="p-8 text-center text-gray-500">
+                          <Loader className="w-8 h-8 animate-spin mx-auto mb-2" />
+                          <p>Modeller yükleniyor...</p>
+                        </div>
+                      ) : (
+                        availableModels.map(modelId => {
+                          const model = AI_MODELS[modelId]
+                          if (!model) return null
+                          return (
                         <button
                           key={modelId}
                           onClick={() => {
@@ -265,7 +292,9 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                             </div>
                           </div>
                         </button>
-                      ))}
+                          )
+                        })
+                      )}
                     </div>
                   </div>
                 )}
