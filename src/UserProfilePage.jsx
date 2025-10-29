@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react'
-import { ArrowLeft, Edit2, Save, X, MapPin, Link as LinkIcon, Github, Twitter, Linkedin, Award, Users, MessageSquare, BookOpen, Calendar, Mail } from 'lucide-react'
-import { userProfileAPI, teamAPI } from './api'
+import { ArrowLeft, Edit2, Save, X, MapPin, Link as LinkIcon, Github, Twitter, Linkedin, Award, Users, MessageSquare, BookOpen, Calendar, Mail, LogOut, AlertTriangle } from 'lucide-react'
+import { userProfileAPI, teamAPI, userAPI } from './api'
 
-export default function UserProfilePage({ currentUser, onBack, viewingUserId = null }) {
+export default function UserProfilePage({ currentUser, onBack, viewingUserId = null, onLogout }) {
   const [profile, setProfile] = useState(null)
   const [stats, setStats] = useState(null)
   const [userTeams, setUserTeams] = useState([])
   const [isEditing, setIsEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [showLogoutModal, setShowLogoutModal] = useState(false)
+  const [logoutPassword, setLogoutPassword] = useState('')
+  const [logoutError, setLogoutError] = useState('')
   
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -77,6 +80,28 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
       alert('Profil güncellenemedi: ' + error.message)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleLogoutConfirm = async () => {
+    try {
+      setLogoutError('')
+      
+      // Verify password
+      const users = await userAPI.getAll()
+      const user = users.find(u => u.id === currentUser.id)
+      
+      if (!user || user.password !== logoutPassword) {
+        setLogoutError('Şifre yanlış!')
+        return
+      }
+      
+      // Logout
+      setShowLogoutModal(false)
+      setLogoutPassword('')
+      onLogout()
+    } catch (error) {
+      setLogoutError('Bir hata oluştu: ' + error.message)
     }
   }
 
@@ -417,9 +442,83 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                 </div>
               )}
             </div>
+
+            {/* Logout Button - Only for own profile */}
+            {isOwnProfile && (
+              <div className="bg-white rounded-2xl shadow-xl p-6">
+                <button
+                  onClick={() => setShowLogoutModal(true)}
+                  className="w-full flex items-center justify-center space-x-2 px-6 py-4 bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white rounded-xl transition-all shadow-lg hover:shadow-xl font-bold text-lg"
+                >
+                  <LogOut className="w-6 h-6" />
+                  <span>Çıkış Yap</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-scale-in">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-red-500 to-pink-600 p-6 text-white">
+              <div className="flex items-center space-x-3">
+                <div className="p-3 bg-white bg-opacity-20 rounded-xl">
+                  <AlertTriangle className="w-8 h-8" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold">Çıkış Yap</h2>
+                  <p className="text-sm text-red-100">Emin misiniz?</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 space-y-4">
+              <p className="text-gray-700">
+                Çıkış yapmak için lütfen şifrenizi girin:
+              </p>
+              
+              <input
+                type="password"
+                value={logoutPassword}
+                onChange={(e) => setLogoutPassword(e.target.value)}
+                placeholder="Şifreniz"
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                onKeyPress={(e) => e.key === 'Enter' && handleLogoutConfirm()}
+              />
+
+              {logoutError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                  {logoutError}
+                </div>
+              )}
+
+              <div className="flex space-x-3">
+                <button
+                  onClick={() => {
+                    setShowLogoutModal(false)
+                    setLogoutPassword('')
+                    setLogoutError('')
+                  }}
+                  className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium"
+                >
+                  İptal
+                </button>
+                <button
+                  onClick={handleLogoutConfirm}
+                  className="flex-1 px-4 py-3 bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white rounded-lg transition-all font-bold"
+                >
+                  Çıkış Yap
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

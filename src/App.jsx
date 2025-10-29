@@ -316,6 +316,7 @@ function App() {
       <UserProfilePage
         currentUser={currentUser}
         onBack={() => setViewMode('home')}
+        onLogout={handleLogout}
       />
     )
   }
@@ -356,27 +357,14 @@ function App() {
               </button>
               
               {currentUser ? (
-                <>
-                  <span className="text-xs sm:text-sm text-gray-600 hidden md:inline">
-                    Hoş geldin, <span className="font-semibold text-gray-900">{currentUser.username}</span>
-                  </span>
-                  <button
-                    onClick={() => setViewMode('profile')}
-                    className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition-colors font-medium text-xs sm:text-sm"
-                    title="Profilim"
-                  >
-                    <User className="w-4 h-4" />
-                    <span className="hidden sm:inline">Profil</span>
-                  </button>
-                  <button
-                    onClick={handleLogout}
-                    className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-xs sm:text-sm"
-                    title="Çıkış Yap"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span className="hidden sm:inline">Çıkış Yap</span>
-                  </button>
-                </>
+                <button
+                  onClick={() => setViewMode('profile')}
+                  className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium text-sm"
+                  title="Profilim"
+                >
+                  <User className="w-4 h-4" />
+                  <span>{currentUser.username}</span>
+                </button>
               ) : (
                 <>
                   <button
