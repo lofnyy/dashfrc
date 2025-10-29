@@ -33,6 +33,7 @@ function App() {
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [activeTab, setActiveTab] = useState('all') // 'all' or 'my-teams'
   const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials', 'ai-assistant', 'profile'
+  const [requestedTeams, setRequestedTeams] = useState(new Set()) // Track requested teams
 
   // Load data from API and localStorage
   useEffect(() => {
@@ -219,7 +220,10 @@ function App() {
 
     try {
       await teamAPI.requestJoin(teamId, currentUser.id)
-      alert('Katılma isteği gönderildi! Takım sahibi onayladığında takıma katılacaksınız.')
+      // Add to requested teams set
+      setRequestedTeams(prev => new Set([...prev, teamId]))
+      // Show success message
+      alert('✅ Katılma isteği gönderildi! Takım sahibi onayladığında takıma katılacaksınız.')
     } catch (error) {
       alert(error.message)
     }
@@ -624,13 +628,25 @@ function App() {
                             <Eye className="w-4 h-4" />
                             <span>Detay</span>
                           </button>
-                          <button
-                            onClick={() => handleRequestJoin(team.id)}
-                            className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-xs sm:text-sm"
-                          >
-                            <UserPlus className="w-4 h-4" />
-                            <span>İstek Gönder</span>
-                          </button>
+                          {requestedTeams.has(team.id) ? (
+                            <button
+                              disabled
+                              className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium text-xs sm:text-sm cursor-not-allowed"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                              <span>İstek Gönderildi</span>
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleRequestJoin(team.id)}
+                              className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-xs sm:text-sm"
+                            >
+                              <UserPlus className="w-4 h-4" />
+                              <span>İstek Gönder</span>
+                            </button>
+                          )}
                         </div>
                       )
                     ) : (
