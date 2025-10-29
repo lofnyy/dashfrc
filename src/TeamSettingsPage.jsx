@@ -1,0 +1,375 @@
+import { useState } from 'react'
+import { ArrowLeft, Save, Trash2, AlertTriangle, Image, Palette, Shield, Info } from 'lucide-react'
+import { teamAPI } from './api'
+
+export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, onDelete }) {
+  const [formData, setFormData] = useState({
+    name: team.name || '',
+    number: team.number || '',
+    description: team.description || '',
+    logo_url: team.logo_url || '',
+    primary_color: team.primary_color || '#3B82F6',
+    secondary_color: team.secondary_color || '#8B5CF6',
+    is_public: team.is_public !== false
+  })
+  
+  const [saving, setSaving] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
+  const [message, setMessage] = useState('')
+
+  const isOwner = team.createdBy === currentUser?.id
+
+  if (!isOwner) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md text-center">
+          <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Erişim Engellendi</h2>
+          <p className="text-gray-600 mb-6">
+            Sadece takım kurucusu ayarları düzenleyebilir.
+          </p>
+          <button
+            onClick={onBack}
+            className="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium"
+          >
+            Geri Dön
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const handleSave = async () => {
+    try {
+      setSaving(true)
+      setMessage('')
+      
+      await teamAPI.update(team.id, {
+        name: formData.name,
+        number: parseInt(formData.number),
+        description: formData.description,
+        logo_url: formData.logo_url,
+        primary_color: formData.primary_color,
+        secondary_color: formData.secondary_color,
+        is_public: formData.is_public
+      })
+      
+      setMessage('✅ Değişiklikler kaydedildi!')
+      setTimeout(() => {
+        onUpdate()
+        onBack()
+      }, 1500)
+    } catch (error) {
+      setMessage('❌ Hata: ' + error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (deleteConfirmText !== team.name) {
+      alert('Takım adını doğru yazmadınız!')
+      return
+    }
+
+    try {
+      await teamAPI.delete(team.id)
+      setShowDeleteModal(false)
+      onDelete()
+    } catch (error) {
+      alert('Takım silinemedi: ' + error.message)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-lg">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={onBack}
+                className="p-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-2xl font-bold">Takım Ayarları</h1>
+                <p className="text-sm text-blue-100">{team.name} - #{team.number}</p>
+              </div>
+            </div>
+            
+            {message && (
+              <span className="px-4 py-2 bg-white bg-opacity-20 rounded-lg text-sm font-medium">
+                {message}
+              </span>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Content */}
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Basic Info */}
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+          <div className="flex items-center space-x-3 mb-6">
+            <div className="p-3 bg-blue-100 rounded-xl">
+              <Info className="w-6 h-6 text-blue-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Temel Bilgiler</h2>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Takım Adı
+              </label>
+              <input
+                type="text"
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Takım adı"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Takım Numarası
+              </label>
+              <input
+                type="number"
+                value={formData.number}
+                onChange={(e) => setFormData({...formData, number: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="10012"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Açıklama
+              </label>
+              <textarea
+                value={formData.description}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+                rows="3"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                placeholder="Takım hakkında kısa açıklama..."
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Logo */}
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+          <div className="flex items-center space-x-3 mb-6">
+            <div className="p-3 bg-purple-100 rounded-xl">
+              <Image className="w-6 h-6 text-purple-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Logo</h2>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Logo URL
+              </label>
+              <input
+                type="url"
+                value={formData.logo_url}
+                onChange={(e) => setFormData({...formData, logo_url: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                placeholder="https://example.com/logo.png"
+              />
+            </div>
+
+            {formData.logo_url && (
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <p className="text-sm text-gray-600 mb-2">Önizleme:</p>
+                <img
+                  src={formData.logo_url}
+                  alt="Logo preview"
+                  className="w-32 h-32 object-contain bg-white rounded-lg border border-gray-200"
+                  onError={(e) => e.target.src = 'https://via.placeholder.com/128?text=Logo'}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Colors */}
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+          <div className="flex items-center space-x-3 mb-6">
+            <div className="p-3 bg-pink-100 rounded-xl">
+              <Palette className="w-6 h-6 text-pink-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Renkler</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Ana Renk
+              </label>
+              <div className="flex items-center space-x-3">
+                <input
+                  type="color"
+                  value={formData.primary_color}
+                  onChange={(e) => setFormData({...formData, primary_color: e.target.value})}
+                  className="w-16 h-12 rounded-lg border border-gray-300 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={formData.primary_color}
+                  onChange={(e) => setFormData({...formData, primary_color: e.target.value})}
+                  className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                İkincil Renk
+              </label>
+              <div className="flex items-center space-x-3">
+                <input
+                  type="color"
+                  value={formData.secondary_color}
+                  onChange={(e) => setFormData({...formData, secondary_color: e.target.value})}
+                  className="w-16 h-12 rounded-lg border border-gray-300 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={formData.secondary_color}
+                  onChange={(e) => setFormData({...formData, secondary_color: e.target.value})}
+                  className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent font-mono"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+            <p className="text-sm text-gray-600 mb-2">Önizleme:</p>
+            <div 
+              className="h-20 rounded-lg"
+              style={{
+                background: `linear-gradient(135deg, ${formData.primary_color} 0%, ${formData.secondary_color} 100%)`
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Privacy */}
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+          <div className="flex items-center space-x-3 mb-6">
+            <div className="p-3 bg-green-100 rounded-xl">
+              <Shield className="w-6 h-6 text-green-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Gizlilik</h2>
+          </div>
+
+          <label className="flex items-center space-x-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.is_public}
+              onChange={(e) => setFormData({...formData, is_public: e.target.checked})}
+              className="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+            />
+            <div>
+              <span className="font-medium text-gray-900">Takım Herkese Açık</span>
+              <p className="text-sm text-gray-600">
+                Kapalıysa sadece üyeler takımı görebilir
+              </p>
+            </div>
+          </label>
+        </div>
+
+        {/* Save Button */}
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="w-full flex items-center justify-center space-x-2 px-6 py-4 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-xl transition-all shadow-lg hover:shadow-xl font-bold text-lg disabled:opacity-50"
+        >
+          <Save className="w-6 h-6" />
+          <span>{saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}</span>
+        </button>
+
+        {/* Danger Zone */}
+        <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-6">
+          <div className="flex items-center space-x-3 mb-4">
+            <div className="p-3 bg-red-100 rounded-xl">
+              <AlertTriangle className="w-6 h-6 text-red-600" />
+            </div>
+            <h2 className="text-xl font-bold text-red-900">Tehlikeli Bölge</h2>
+          </div>
+
+          <p className="text-sm text-red-700 mb-4">
+            Takımı silmek geri alınamaz bir işlemdir. Tüm veriler kalıcı olarak silinecektir.
+          </p>
+
+          <button
+            onClick={() => setShowDeleteModal(true)}
+            className="flex items-center space-x-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-bold"
+          >
+            <Trash2 className="w-5 h-5" />
+            <span>Takımı Sil</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div className="bg-gradient-to-r from-red-500 to-pink-600 p-6 text-white">
+              <div className="flex items-center space-x-3">
+                <AlertTriangle className="w-8 h-8" />
+                <h2 className="text-2xl font-bold">Takımı Sil</h2>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <p className="text-gray-700">
+                Bu işlem <strong>geri alınamaz</strong>. Takımı silmek için takım adını yazın:
+              </p>
+              
+              <div className="p-3 bg-gray-100 rounded-lg">
+                <code className="font-bold text-lg">{team.name}</code>
+              </div>
+
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="Takım adını buraya yazın"
+                className="w-full px-4 py-3 border-2 border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              />
+
+              <div className="flex space-x-3">
+                <button
+                  onClick={() => {
+                    setShowDeleteModal(false)
+                    setDeleteConfirmText('')
+                  }}
+                  className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium"
+                >
+                  İptal
+                </button>
+                <button
+                  onClick={handleDelete}
+                  disabled={deleteConfirmText !== team.name}
+                  className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Takımı Sil
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

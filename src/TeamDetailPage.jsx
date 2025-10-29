@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit } from 'lucide-react'
+import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit, Settings } from 'lucide-react'
 import { taskAPI, postAPI, teamAPI, teamLandingPageAPI } from './api'
 import TutorialsPage from './TutorialsPage'
 import TeamLandingPageEditor from './TeamLandingPageEditor'
+import TeamSettingsPage from './TeamSettingsPage'
 
 export default function TeamDetailPage({ team, currentUser, users, onBack, onLeaveTeam, onDeleteTeam }) {
   const [newTaskTitle, setNewTaskTitle] = useState('')
@@ -13,6 +14,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [showTutorials, setShowTutorials] = useState(false)
   const [showJoinRequests, setShowJoinRequests] = useState(false)
   const [showLandingPageEditor, setShowLandingPageEditor] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [landingPage, setLandingPage] = useState(null)
   const [posts, setPosts] = useState([])
   const [tasks, setTasks] = useState([])
@@ -243,6 +245,25 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const days = getDaysInMonth(selectedDate)
   const weekDays = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
 
+  // Show settings page if owner wants to edit
+  if (showSettings) {
+    return (
+      <TeamSettingsPage
+        team={team}
+        currentUser={currentUser}
+        onBack={() => setShowSettings(false)}
+        onUpdate={() => {
+          loadData()
+          window.location.reload()
+        }}
+        onDelete={() => {
+          onDeleteTeam(team.id)
+          onBack()
+        }}
+      />
+    )
+  }
+
   // Show landing page editor if owner wants to edit
   if (showLandingPageEditor) {
     return (
@@ -437,6 +458,15 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                   <div className="flex items-center space-x-2">
                     <Edit className="w-5 h-5" />
                     <span>Karşılama Sayfası</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => setShowSettings(true)}
+                  className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg"
+                >
+                  <div className="flex items-center space-x-2">
+                    <Settings className="w-5 h-5" />
+                    <span>Ayarlar</span>
                   </div>
                 </button>
               </>
