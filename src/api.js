@@ -47,7 +47,7 @@ export const userAPI = {
   getAll: async () => {
     const { data, error } = await supabase
       .from('users')
-      .select('id, username, email, created_at')
+      .select('id, username, email, password, created_at')
       .order('created_at', { ascending: false })
 
     if (error) throw new Error(error.message)
