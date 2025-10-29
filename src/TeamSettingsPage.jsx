@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { ArrowLeft, Save, Trash2, AlertTriangle, Image, Palette, Shield, Info, UserCheck, UserX, Bell, Edit } from 'lucide-react'
-import { teamAPI } from './api'
+import { ArrowLeft, Save, Trash2, AlertTriangle, Image, Palette, Shield, Info, UserCheck, UserX, Bell, Edit, Award, Plus, X } from 'lucide-react'
+import { teamAPI, rolesAPI } from './api'
 
 export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, onDelete, users, onEditLandingPage }) {
   const [formData, setFormData] = useState({
@@ -19,12 +19,22 @@ export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, 
   const [message, setMessage] = useState('')
   const [joinRequests, setJoinRequests] = useState([])
   const [loadingRequests, setLoadingRequests] = useState(true)
+  
+  const [roles, setRoles] = useState([])
+  const [showNewRoleModal, setShowNewRoleModal] = useState(false)
+  const [showEditRoleModal, setShowEditRoleModal] = useState(false)
+  const [editingRole, setEditingRole] = useState(null)
+  const [newRoleName, setNewRoleName] = useState('')
+  const [newRoleColor, setNewRoleColor] = useState('#3B82F6')
+  const [newRoleDescription, setNewRoleDescription] = useState('')
+  const [roleAssignments, setRoleAssignments] = useState([])
 
   const isOwner = team.createdBy === currentUser?.id
 
   useEffect(() => {
     if (isOwner) {
       loadJoinRequests()
+      loadRoles()
     }
   }, [team.id, isOwner])
 
@@ -63,6 +73,100 @@ export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, 
   }
 
   const getUserById = (userId) => users?.find(u => u.id === userId)
+
+  const loadRoles = async () => {
+    try {
+      const [rolesData, assignmentsData] = await Promise.all([
+        rolesAPI.getRoles(team.id),
+        rolesAPI.getTeamRoleAssignments(team.id)
+      ])
+      setRoles(rolesData)
+      setRoleAssignments(assignmentsData)
+    } catch (error) {
+      console.error('Roller yüklenemedi:', error)
+    }
+  }
+
+  const handleCreateRole = async () => {
+    if (!newRoleName.trim()) return
+    
+    try {
+      await rolesAPI.createRole(team.id, newRoleName, newRoleColor, newRoleDescription)
+      setNewRoleName('')
+      setNewRoleColor('#3B82F6')
+      setNewRoleDescription('')
+      setShowNewRoleModal(false)
+      loadRoles()
+      setMessage('✅ Rol oluşturuldu!')
+      setTimeout(() => setMessage(''), 3000)
+    } catch (error) {
+      alert('Rol oluşturulamadı: ' + error.message)
+    }
+  }
+
+  const handleDeleteRole = async (roleId) => {
+    if (!confirm('Bu rolü silmek istediğinize emin misiniz?')) return
+    
+    try {
+      await rolesAPI.deleteRole(roleId)
+      loadRoles()
+      setMessage('✅ Rol silindi')
+      setTimeout(() => setMessage(''), 3000)
+    } catch (error) {
+      alert('Rol silinemedi: ' + error.message)
+    }
+  }
+
+  const handleTogglePermission = async (roleId, permissionKey, currentValue) => {
+    try {
+      await rolesAPI.setPermission(roleId, permissionKey, !currentValue)
+      loadRoles()
+    } catch (error) {
+      alert('Yetki güncellenemedi: ' + error.message)
+    }
+  }
+
+  const handleAssignRole = async (userId, roleId) => {
+    try {
+      await rolesAPI.assignRole(userId, team.id, roleId)
+      loadRoles()
+      setMessage('✅ Rol atandı!')
+      setTimeout(() => setMessage(''), 3000)
+    } catch (error) {
+      alert('Rol atanamadı: ' + error.message)
+    }
+  }
+
+  const handleRemoveRole = async (userId, roleId) => {
+    try {
+      await rolesAPI.removeRole(userId, team.id, roleId)
+      loadRoles()
+      setMessage('✅ Rol kaldırıldı')
+      setTimeout(() => setMessage(''), 3000)
+    } catch (error) {
+      alert('Rol kaldırılamadı: ' + error.message)
+    }
+  }
+
+  const getUserRolesInTeam = (userId) => {
+    return roleAssignments
+      .filter(ra => ra.user_id === userId)
+      .map(ra => ra.team_roles)
+  }
+
+  const getPermissionValue = (role, permissionKey) => {
+    const perm = role.role_permissions?.find(p => p.permission_key === permissionKey)
+    return perm?.permission_value || false
+  }
+
+  const availablePermissions = [
+    { key: 'manage_team', label: 'Takım Ayarlarını Yönet', icon: '⚙️' },
+    { key: 'manage_members', label: 'Üyeleri Yönet', icon: '👥' },
+    { key: 'manage_tasks', label: 'Görevleri Yönet', icon: '📋' },
+    { key: 'manage_posts', label: 'Gönderileri Yönet', icon: '📝' },
+    { key: 'view_tasks', label: 'Görevleri Görüntüle', icon: '👁️' },
+    { key: 'create_posts', label: 'Gönderi Oluştur', icon: '✍️' }
+  ]
 
   if (!isOwner) {
     return (
