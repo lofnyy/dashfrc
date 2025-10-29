@@ -86,7 +86,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
 
   const getUserById = (userId) => users.find(u => u.id === userId)
   const isTeamOwner = team.createdBy === currentUser?.id
-  const isMember = team.members?.includes(currentUser?.id)
+  const isMember = isTeamOwner || team.members?.includes(currentUser?.id)
   const teamTasks = tasks.filter(t => t.teamId === team.id)
 
   const handleSubmit = async (e) => {
