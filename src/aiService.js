@@ -1,7 +1,57 @@
-// AI Service for Fine-tuned Llama Model
+// AI Service with Multiple Model Support
+
+// Available AI Models
+export const AI_MODELS = {
+  // Ollama Models (Local/Cloudflare)
+  'llama3.1:latest': {
+    name: 'Llama 3.1 (8B)',
+    provider: 'ollama',
+    description: 'Meta\'nin güçlü açık kaynak modeli',
+    icon: '🦙',
+    apiUrl: import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate',
+    temperature: 0.7,
+    maxTokens: 2000
+  },
+  'llama3.2:latest': {
+    name: 'Llama 3.2 (3B)',
+    provider: 'ollama',
+    description: 'Daha hızlı ve hafif model',
+    icon: '🦙',
+    apiUrl: import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate',
+    temperature: 0.7,
+    maxTokens: 2000
+  },
+  'mistral:latest': {
+    name: 'Mistral (7B)',
+    provider: 'ollama',
+    description: 'Hızlı ve verimli Fransız modeli',
+    icon: '🌪️',
+    apiUrl: import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate',
+    temperature: 0.7,
+    maxTokens: 2000
+  },
+  'codellama:latest': {
+    name: 'Code Llama',
+    provider: 'ollama',
+    description: 'Kod yazma konusunda uzman',
+    icon: '💻',
+    apiUrl: import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate',
+    temperature: 0.5,
+    maxTokens: 2000
+  },
+  'gemma2:latest': {
+    name: 'Gemma 2 (9B)',
+    provider: 'ollama',
+    description: 'Google\'ın açık kaynak modeli',
+    icon: '💎',
+    apiUrl: import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate',
+    temperature: 0.7,
+    maxTokens: 2000
+  }
+}
 
 let AI_API_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate'
-const AI_MODEL_NAME = import.meta.env.VITE_AI_MODEL_NAME || 'llama3.1:latest'
+const DEFAULT_MODEL = import.meta.env.VITE_AI_MODEL_NAME || 'llama3.1:latest'
 const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || '' // Optional: for secured endpoints
 
 // Cloudflare Tunnel already supports CORS, no proxy needed
@@ -18,9 +68,12 @@ if (isNgrokUrl && !isLocalhost) {
 }
 
 export const aiService = {
-  // Send message to AI
-  chat: async (message, conversationHistory = []) => {
+  // Send message to AI with selected model
+  chat: async (message, conversationHistory = [], selectedModel = DEFAULT_MODEL) => {
     try {
+      // Get model config
+      const modelConfig = AI_MODELS[selectedModel] || AI_MODELS[DEFAULT_MODEL]
+      
       // Format conversation history for context
       const context = conversationHistory
         .map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`)
@@ -39,21 +92,21 @@ export const aiService = {
         headers['Authorization'] = `Bearer ${AI_API_KEY}`
       }
 
-      console.log('Sending request to:', AI_API_URL)
-      console.log('Model:', AI_MODEL_NAME)
+      console.log('Sending request to:', modelConfig.apiUrl)
+      console.log('Model:', selectedModel, '-', modelConfig.name)
 
-      const response = await fetch(AI_API_URL, {
+      const response = await fetch(modelConfig.apiUrl, {
         method: 'POST',
         headers: headers,
         mode: 'cors', // Explicitly set CORS mode
         body: JSON.stringify({
-          model: AI_MODEL_NAME,
+          model: selectedModel,
           prompt: prompt,
           stream: false,
           options: {
-            temperature: 0.7,
+            temperature: modelConfig.temperature,
             top_p: 0.9,
-            max_tokens: 2000,
+            max_tokens: modelConfig.maxTokens,
           }
         })
       })

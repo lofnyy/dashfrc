@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { ArrowLeft, Send, Bot, User, Loader, AlertCircle, Sparkles, MessageSquare, Trash2, Plus, Clock } from 'lucide-react'
-import { aiService } from './aiService'
+import { ArrowLeft, Send, Bot, User, Loader, AlertCircle, Sparkles, MessageSquare, Trash2, Plus, Clock, ChevronDown } from 'lucide-react'
+import { aiService, AI_MODELS } from './aiService'
 import { detectLanguage, t } from './i18n/translations'
 import { aiConversationAPI } from './api'
 
@@ -13,6 +13,8 @@ export default function AIAssistantPage({ currentUser, onBack }) {
   const [conversations, setConversations] = useState([])
   const [currentConversation, setCurrentConversation] = useState(null)
   const [showHistory, setShowHistory] = useState(false)
+  const [selectedModel, setSelectedModel] = useState('llama3.1:latest')
+  const [showModelSelector, setShowModelSelector] = useState(false)
   const messagesEndRef = useRef(null)
 
   useEffect(() => {
@@ -29,11 +31,22 @@ export default function AIAssistantPage({ currentUser, onBack }) {
       ])
     })
     
+    // Load saved model preference
+    const savedModel = localStorage.getItem('selectedAIModel')
+    if (savedModel && AI_MODELS[savedModel]) {
+      setSelectedModel(savedModel)
+    }
+    
     // Load conversation history
     if (currentUser) {
       loadConversations()
     }
   }, [currentUser])
+
+  // Save model preference
+  useEffect(() => {
+    localStorage.setItem('selectedAIModel', selectedModel)
+  }, [selectedModel])
 
   useEffect(() => {
     // Check AI service health on mount
@@ -143,7 +156,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
       // Get conversation history (last 10 messages for context)
       const history = messages.slice(-10)
 
-      const response = await aiService.chat(userMessage.content, history)
+      const response = await aiService.chat(userMessage.content, history, selectedModel)
 
       const aiMessage = {
         role: 'assistant',
@@ -205,6 +218,59 @@ export default function AIAssistantPage({ currentUser, onBack }) {
               </div>
             </div>
             <div className="flex items-center space-x-4">
+              {/* Model Selector */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowModelSelector(!showModelSelector)}
+                  className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
+                  title="Model Seç"
+                >
+                  <span className="text-2xl">{AI_MODELS[selectedModel]?.icon}</span>
+                  <span className="hidden lg:inline font-medium">{AI_MODELS[selectedModel]?.name}</span>
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+
+                {showModelSelector && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl z-50 overflow-hidden">
+                    <div className="p-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white">
+                      <h3 className="font-bold">AI Model Seç</h3>
+                      <p className="text-xs text-purple-100">Farklı modeller farklı yeteneklere sahiptir</p>
+                    </div>
+                    <div className="max-h-96 overflow-y-auto">
+                      {Object.entries(AI_MODELS).map(([modelId, model]) => (
+                        <button
+                          key={modelId}
+                          onClick={() => {
+                            setSelectedModel(modelId)
+                            setShowModelSelector(false)
+                          }}
+                          className={`w-full p-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100 ${
+                            selectedModel === modelId ? 'bg-purple-50' : ''
+                          }`}
+                        >
+                          <div className="flex items-start space-x-3">
+                            <span className="text-3xl">{model.icon}</span>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between">
+                                <h4 className="font-semibold text-gray-900">{model.name}</h4>
+                                {selectedModel === modelId && (
+                                  <span className="text-xs bg-purple-500 text-white px-2 py-1 rounded-full">Seçili</span>
+                                )}
+                              </div>
+                              <p className="text-sm text-gray-600 mt-1">{model.description}</p>
+                              <div className="flex items-center gap-2 mt-2 text-xs text-gray-500">
+                                <span className="px-2 py-0.5 bg-gray-100 rounded">Temp: {model.temperature}</span>
+                                <span className="px-2 py-0.5 bg-gray-100 rounded">Max: {model.maxTokens}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <button
                 onClick={() => setShowHistory(!showHistory)}
                 className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
