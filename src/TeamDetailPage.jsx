@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit, Settings } from 'lucide-react'
+import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit, Settings, Kanban } from 'lucide-react'
 import { taskAPI, postAPI, teamAPI, teamLandingPageAPI } from './api'
 import TutorialsPage from './TutorialsPage'
 import TeamLandingPageEditor from './TeamLandingPageEditor'
 import TeamSettingsPage from './TeamSettingsPage'
+import TaskManagementBoard from './TaskManagementBoard'
 
 export default function TeamDetailPage({ team, currentUser, users, onBack, onLeaveTeam, onDeleteTeam }) {
   const [newTaskTitle, setNewTaskTitle] = useState('')
@@ -15,6 +16,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [showJoinRequests, setShowJoinRequests] = useState(false)
   const [showLandingPageEditor, setShowLandingPageEditor] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showTaskBoard, setShowTaskBoard] = useState(false)
   const [landingPage, setLandingPage] = useState(null)
   const [posts, setPosts] = useState([])
   const [tasks, setTasks] = useState([])
@@ -398,62 +400,84 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
             {isMember ? (
               <div className="mb-6 flex justify-center space-x-4">
                 <button
-                  onClick={() => setShowSocialFeed(false)}
+                  onClick={() => {
+                    setShowSocialFeed(false)
+                    setShowTaskBoard(false)
+                  }}
                   className={`px-6 py-3 rounded-lg font-medium transition-all ${
-                    !showSocialFeed
+                    !showSocialFeed && !showTaskBoard
                       ? 'bg-blue-500 text-white shadow-lg'
                   : 'bg-white text-gray-600 hover:bg-gray-50'
               }`}
-            >
-              <div className="flex items-center space-x-2">
-                <Users className="w-5 h-5" />
-                <span>Takım & Görevler</span>
-              </div>
-            </button>
-            <button
-              onClick={() => setShowSocialFeed(true)}
-              className={`px-6 py-3 rounded-lg font-medium transition-all ${
-                showSocialFeed
-                  ? 'bg-blue-500 text-white shadow-lg'
-                  : 'bg-white text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              <div className="flex items-center space-x-2">
-                <MessageSquare className="w-5 h-5" />
-                <span>Sosyal Feed</span>
-                {posts.length > 0 && (
-                  <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                    {posts.length}
-                  </span>
+                >
+                  <div className="flex items-center space-x-2">
+                    <Users className="w-5 h-5" />
+                    <span>Takım & Görevler</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowTaskBoard(true)
+                    setShowSocialFeed(false)
+                  }}
+                  className={`px-6 py-3 rounded-lg font-medium transition-all ${
+                    showTaskBoard
+                      ? 'bg-purple-500 text-white shadow-lg'
+                      : 'bg-white text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <div className="flex items-center space-x-2">
+                    <Kanban className="w-5 h-5" />
+                    <span>Görev Panosu</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowSocialFeed(true)
+                    setShowTaskBoard(false)
+                  }}
+                  className={`px-6 py-3 rounded-lg font-medium transition-all ${
+                    showSocialFeed
+                      ? 'bg-blue-500 text-white shadow-lg'
+                      : 'bg-white text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <div className="flex items-center space-x-2">
+                    <MessageSquare className="w-5 h-5" />
+                    <span>Sosyal Feed</span>
+                    {posts.length > 0 && (
+                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                        {posts.length}
+                      </span>
+                    )}
+                  </div>
+                </button>
+                <button
+                  onClick={() => setShowTutorials(true)}
+                  className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium transition-all shadow-lg"
+                >
+                  <div className="flex items-center space-x-2">
+                    <BookOpen className="w-5 h-5" />
+                    <span>Takım Eğitimleri</span>
+                  </div>
+                </button>
+                {isTeamOwner && (
+                  <button
+                    onClick={() => setShowSettings(true)}
+                    className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg relative"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <Settings className="w-5 h-5" />
+                      <span>Takım Yönetimi</span>
+                      {joinRequests.length > 0 && (
+                        <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                          {joinRequests.length}
+                        </span>
+                      )}
+                    </div>
+                  </button>
                 )}
               </div>
-            </button>
-            <button
-              onClick={() => setShowTutorials(true)}
-              className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium transition-all shadow-lg"
-            >
-              <div className="flex items-center space-x-2">
-                <BookOpen className="w-5 h-5" />
-                <span>Takım Eğitimleri</span>
-              </div>
-            </button>
-            {isTeamOwner && (
-              <button
-                onClick={() => setShowSettings(true)}
-                className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg relative"
-              >
-                <div className="flex items-center space-x-2">
-                  <Settings className="w-5 h-5" />
-                  <span>Takım Yönetimi</span>
-                  {joinRequests.length > 0 && (
-                    <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                      {joinRequests.length}
-                    </span>
-                  )}
-                </div>
-              </button>
-            )}
-        </div>
             ) : (
               <div className="text-center py-12 bg-white rounded-xl shadow-md">
                 <Users className="w-16 h-16 mx-auto mb-4 text-gray-300" />
@@ -464,7 +488,14 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               </div>
             )}
 
-        {isMember && showSocialFeed ? (
+        {isMember && showTaskBoard ? (
+          /* Task Board View */
+          <TaskManagementBoard
+            team={team}
+            currentUser={currentUser}
+            users={users}
+          />
+        ) : isMember && showSocialFeed ? (
           /* Social Feed View */
           <div className="max-w-2xl mx-auto">
             <div className="bg-white rounded-xl shadow-md p-6 mb-6">
