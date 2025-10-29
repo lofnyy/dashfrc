@@ -87,12 +87,27 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
     try {
       setLogoutError('')
       
+      if (!logoutPassword.trim()) {
+        setLogoutError('Lütfen şifrenizi girin!')
+        return
+      }
+      
       // Verify password
       const users = await userAPI.getAll()
       const user = users.find(u => u.id === currentUser.id)
       
-      if (!user || user.password !== logoutPassword) {
-        setLogoutError('Şifre yanlış!')
+      console.log('User found:', user)
+      console.log('Stored password:', user?.password)
+      console.log('Entered password:', logoutPassword)
+      
+      if (!user) {
+        setLogoutError('Kullanıcı bulunamadı!')
+        return
+      }
+      
+      // Check password (case-sensitive exact match)
+      if (user.password !== logoutPassword) {
+        setLogoutError('Şifre yanlış! Lütfen tekrar deneyin.')
         return
       }
       
@@ -101,6 +116,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
       setLogoutPassword('')
       onLogout()
     } catch (error) {
+      console.error('Logout error:', error)
       setLogoutError('Bir hata oluştu: ' + error.message)
     }
   }
