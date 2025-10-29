@@ -535,6 +535,123 @@ export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, 
           </button>
         </div>
 
+        {/* Roles and Permissions */}
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 bg-indigo-100 rounded-xl">
+                <Award className="w-6 h-6 text-indigo-600" />
+              </div>
+              <h2 className="text-xl font-bold text-gray-900">Roller ve Yetkiler</h2>
+            </div>
+            <button
+              onClick={() => setShowNewRoleModal(true)}
+              className="flex items-center space-x-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg transition-colors font-medium"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Yeni Rol</span>
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {roles.map(role => (
+              <div key={role.id} className="border-2 border-gray-200 rounded-xl p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-3">
+                    <div
+                      className="w-4 h-4 rounded-full"
+                      style={{ backgroundColor: role.color }}
+                    />
+                    <div>
+                      <h3 className="font-bold text-gray-900">{role.name}</h3>
+                      <p className="text-sm text-gray-600">{role.description}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteRole(role.id)}
+                    className="p-2 hover:bg-red-50 rounded-lg transition-colors"
+                    title="Rolü Sil"
+                  >
+                    <Trash2 className="w-4 h-4 text-red-600" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3">
+                  {availablePermissions.map(perm => {
+                    const hasPermission = getPermissionValue(role, perm.key)
+                    return (
+                      <label
+                        key={perm.key}
+                        className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded-lg cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={hasPermission}
+                          onChange={() => handleTogglePermission(role.id, perm.key, hasPermission)}
+                          className="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                        />
+                        <span className="text-sm text-gray-700">
+                          {perm.icon} {perm.label}
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+
+                {/* User assignments for this role */}
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <p className="text-sm font-medium text-gray-700 mb-2">Bu role sahip üyeler:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {roleAssignments
+                      .filter(ra => ra.role_id === role.id)
+                      .map(ra => {
+                        const user = getUserById(ra.user_id)
+                        return user ? (
+                          <div
+                            key={ra.user_id}
+                            className="flex items-center space-x-2 px-3 py-1 bg-gray-100 rounded-full"
+                          >
+                            <span className="text-sm text-gray-700">{user.username}</span>
+                            <button
+                              onClick={() => handleRemoveRole(ra.user_id, role.id)}
+                              className="hover:bg-gray-200 rounded-full p-1"
+                            >
+                              <X className="w-3 h-3 text-gray-600" />
+                            </button>
+                          </div>
+                        ) : null
+                      })}
+                    
+                    {/* Add member dropdown */}
+                    <select
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          handleAssignRole(parseInt(e.target.value), role.id)
+                          e.target.value = ''
+                        }
+                      }}
+                      className="text-sm px-3 py-1 border border-gray-300 rounded-full focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    >
+                      <option value="">+ Üye Ekle</option>
+                      {team.members?.map(memberId => {
+                        const user = getUserById(memberId)
+                        const hasRole = roleAssignments.some(
+                          ra => ra.user_id === memberId && ra.role_id === role.id
+                        )
+                        return user && !hasRole ? (
+                          <option key={user.id} value={user.id}>
+                            {user.username}
+                          </option>
+                        ) : null
+                      })}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Save Button */}
         <button
           onClick={handleSave}
@@ -614,6 +731,67 @@ export default function TeamSettingsPage({ team, currentUser, onBack, onUpdate, 
                   Takımı Sil
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New Role Modal */}
+      {showNewRoleModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-gray-900">Yeni Rol Oluştur</h3>
+              <button onClick={() => setShowNewRoleModal(false)}>
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Rol Adı
+                </label>
+                <input
+                  type="text"
+                  value={newRoleName}
+                  onChange={(e) => setNewRoleName(e.target.value)}
+                  placeholder="Örn: Geliştirici"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Açıklama
+                </label>
+                <textarea
+                  value={newRoleDescription}
+                  onChange={(e) => setNewRoleDescription(e.target.value)}
+                  placeholder="Rol açıklaması..."
+                  rows="2"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Renk
+                </label>
+                <input
+                  type="color"
+                  value={newRoleColor}
+                  onChange={(e) => setNewRoleColor(e.target.value)}
+                  className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
+                />
+              </div>
+              
+              <button
+                onClick={handleCreateRole}
+                className="w-full px-4 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg transition-all font-bold"
+              >
+                Oluştur
+              </button>
             </div>
           </div>
         </div>
