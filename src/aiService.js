@@ -55,13 +55,16 @@ const DEFAULT_MODEL = import.meta.env.VITE_AI_MODEL_NAME || 'llama3.1:latest'
 const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || '' // Optional: for secured endpoints
 
 // Cloudflare Tunnel already supports CORS, no proxy needed
-// Only use proxy for ngrok URLs
-const isNgrokUrl = AI_API_URL.includes('ngrok')
+// Check if using ngrok, cloudflare or similar tunnel
+const isTunnelUrl = AI_API_URL.includes('ngrok') || 
+                    AI_API_URL.includes('tunnel') || 
+                    AI_API_URL.includes('trycloudflare') ||
+                    AI_API_URL.includes('cloudflare')
 const isLocalhost = AI_API_URL.includes('localhost') || AI_API_URL.includes('127.0.0.1')
 
-if (isNgrokUrl && !isLocalhost) {
-  // Use CORS proxy only for ngrok URLs
-  console.log('Using CORS proxy for ngrok:', AI_API_URL)
+if (isTunnelUrl && !isLocalhost) {
+  // Use CORS proxy for tunnel URLs
+  console.log('Using CORS proxy for tunnel:', AI_API_URL)
   AI_API_URL = `https://corsproxy.io/?${encodeURIComponent(AI_API_URL)}`
 } else {
   console.log('Direct connection to:', AI_API_URL)
