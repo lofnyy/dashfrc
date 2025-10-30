@@ -1264,3 +1264,43 @@ export const taskManagementAPI = {
     return { message: 'Etiket kaldırıldı' }
   }
 }
+
+// Team Roles API
+export const teamRolesAPI = {
+  // Get user role in team
+  getUserRole: async (userId, teamId) => {
+    const { data, error } = await supabase
+      .from('team_member_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('team_id', teamId)
+      .single()
+
+    if (error) {
+      // If no role found, return 'member' as default
+      return 'member'
+    }
+    return data?.role || 'member'
+  },
+
+  // Set user role in team
+  setUserRole: async (userId, teamId, role) => {
+    const { error } = await supabase
+      .from('team_member_roles')
+      .upsert([{ user_id: userId, team_id: teamId, role }])
+
+    if (error) throw new Error(error.message)
+    return { message: 'Rol güncellendi' }
+  },
+
+  // Get all team members with roles
+  getTeamMembersWithRoles: async (teamId) => {
+    const { data, error } = await supabase
+      .from('team_member_roles')
+      .select('*')
+      .eq('team_id', teamId)
+
+    if (error) throw new Error(error.message)
+    return data || []
+  }
+}
