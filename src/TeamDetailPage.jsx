@@ -5,10 +5,8 @@ import TutorialsPage from './TutorialsPage'
 import TeamLandingPageEditor from './TeamLandingPageEditor'
 import TeamSettingsPage from './TeamSettingsPage'
 import TaskManagementBoard from './TaskManagementBoard'
-import { useTeamRole } from './useTeamRole'
 
 export default function TeamDetailPage({ team, currentUser, users, onBack, onLeaveTeam, onDeleteTeam }) {
-  const { role, isCaptain, isMentor, canManageTeam, canManageMembers, canManageTasks, canEditLandingPage } = useTeamRole(currentUser, team)
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [newTaskDate, setNewTaskDate] = useState('')
   const [selectedDate, setSelectedDate] = useState(new Date())
@@ -91,7 +89,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   }
 
   const getUserById = (userId) => users.find(u => u.id === userId)
-  const isTeamOwner = isCaptain
+  const isTeamOwner = team.createdBy === currentUser?.id
   const isMember = isTeamOwner || team.members?.includes(currentUser?.id)
   const teamTasks = tasks.filter(t => t.teamId === team.id)
 
@@ -463,7 +461,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                     <span>Takım Eğitimleri</span>
                   </div>
                 </button>
-                {canManageTeam && (
+                {isTeamOwner && (
                   <button
                     onClick={() => setShowSettings(true)}
                     className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg relative"
@@ -620,7 +618,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                           )}
                         </div>
                       </div>
-                      {canManageMembers && !isCreator && (
+                      {isTeamOwner && !isCreator && (
                         <button
                           onClick={() => handleRemoveMember(memberId)}
                           className="flex items-center space-x-1 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
@@ -764,30 +762,28 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               </h2>
 
               {/* Add Task Form */}
-              {canManageTasks && (
-                <form onSubmit={handleSubmit} className="mb-6 space-y-3">
-                  <input
-                    type="text"
-                    value={newTaskTitle}
-                    onChange={(e) => setNewTaskTitle(e.target.value)}
-                    placeholder="Görev başlığı"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                  />
-                  <input
-                    type="date"
-                    value={newTaskDate}
-                    onChange={(e) => setNewTaskDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-sm"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Görev Ekle</span>
-                  </button>
-                </form>
-              )}
+              <form onSubmit={handleSubmit} className="mb-6 space-y-3">
+                <input
+                  type="text"
+                  value={newTaskTitle}
+                  onChange={(e) => setNewTaskTitle(e.target.value)}
+                  placeholder="Görev başlığı"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                />
+                <input
+                  type="date"
+                  value={newTaskDate}
+                  onChange={(e) => setNewTaskDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                />
+                <button
+                  type="submit"
+                  className="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-sm"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Görev Ekle</span>
+                </button>
+              </form>
 
               {/* Tasks List */}
               <div className="space-y-2 max-h-96 overflow-y-auto">
@@ -829,14 +825,12 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                                 )}
                               </div>
                             </div>
-                            {(canManageTasks || task.createdBy === currentUser.id) && (
-                              <button
-                                onClick={() => handleDeleteTask(task.id)}
-                                className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
-                              >
-                                <X className="w-4 h-4" />
-                              </button>
-                            )}
+                            <button
+                              onClick={() => handleDeleteTask(task.id)}
+                              className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
                           </div>
                         </div>
                       )

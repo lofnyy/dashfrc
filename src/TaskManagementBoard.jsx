@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Plus, X, Edit2, Trash2, User, Tag, MoreVertical } from 'lucide-react'
 import { taskManagementAPI } from './api'
-import { useTeamRole } from './useTeamRole'
 
 export default function TaskManagementBoard({ team, currentUser, users }) {
-  const { canManageTasks } = useTeamRole(currentUser, team)
   const [columns, setColumns] = useState([])
   const [cards, setCards] = useState([])
   const [labels, setLabels] = useState([])
@@ -180,15 +178,13 @@ export default function TaskManagementBoard({ team, currentUser, users }) {
     <div className="h-full">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-gray-900">Görev Panosu</h2>
-        {canManageTasks && (
-          <button
-            onClick={() => setShowNewColumnModal(true)}
-            className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md font-medium"
-          >
-            <Plus className="w-5 h-5" />
-            <span>Yeni Kolon</span>
-          </button>
-        )}
+        <button
+          onClick={() => setShowNewColumnModal(true)}
+          className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md font-medium"
+        >
+          <Plus className="w-5 h-5" />
+          <span>Yeni Kolon</span>
+        </button>
       </div>
 
       <div className="flex space-x-4 overflow-x-auto pb-4">
@@ -225,15 +221,13 @@ export default function TaskManagementBoard({ team, currentUser, users }) {
                   >
                     <Plus className="w-4 h-4 text-gray-600" />
                   </button>
-                  {canManageTasks && (
-                    <button
-                      onClick={() => handleDeleteColumn(column.id)}
-                      className="p-1 hover:bg-white rounded transition-colors"
-                      title="Kolonu Sil"
-                    >
-                      <Trash2 className="w-4 h-4 text-red-600" />
-                    </button>
-                  )}
+                  <button
+                    onClick={() => handleDeleteColumn(column.id)}
+                    className="p-1 hover:bg-white rounded transition-colors"
+                    title="Kolonu Sil"
+                  >
+                    <Trash2 className="w-4 h-4 text-red-600" />
+                  </button>
                 </div>
               </div>
 
@@ -250,25 +244,23 @@ export default function TaskManagementBoard({ team, currentUser, users }) {
                     >
                       <div className="flex items-start justify-between mb-2">
                         <h4 className="font-semibold text-gray-900 flex-1">{card.title}</h4>
-                        {(canManageTasks || card.created_by === currentUser.id) && (
-                          <div className="flex items-center space-x-1">
-                            <button
-                              onClick={() => {
-                                setEditingCard(card)
-                                setShowEditCardModal(true)
-                              }}
-                              className="p-1 hover:bg-gray-100 rounded"
-                            >
-                              <Edit2 className="w-3 h-3 text-gray-500" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteCard(card.id)}
-                              className="p-1 hover:bg-gray-100 rounded"
-                            >
-                              <Trash2 className="w-3 h-3 text-red-500" />
-                            </button>
-                          </div>
-                        )}
+                        <div className="flex items-center space-x-1">
+                          <button
+                            onClick={() => {
+                              setEditingCard(card)
+                              setShowEditCardModal(true)
+                            }}
+                            className="p-1 hover:bg-gray-100 rounded"
+                          >
+                            <Edit2 className="w-3 h-3 text-gray-500" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCard(card.id)}
+                            className="p-1 hover:bg-gray-100 rounded"
+                          >
+                            <Trash2 className="w-3 h-3 text-red-500" />
+                          </button>
+                        </div>
                       </div>
                       
                       {card.description && (
