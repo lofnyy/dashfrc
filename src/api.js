@@ -54,23 +54,167 @@ export const userAPI = {
     return data || []
   },
 
-  // Check if email exists
-  checkEmail: async (email) => {
-    const { data, error } = await supabase
+  // Check if email exists and send reset code
+  sendResetCode: async (email) => {
+    // Check if user exists
+    const { data: user, error: userError } = await supabase
       .from('users')
       .select('id, username, email')
       .eq('email', email)
       .single()
 
-    if (error || !data) {
+    if (userError || !user) {
       throw new Error('Bu email adresi ile kayıtlı kullanıcı bulunamadı')
+    }
+
+    // Generate 6-digit code
+    const code = Math.floor(100000 + Math.random() * 900000).toString()
+    
+    // Calculate expiry time (10 minutes from now)
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
+
+    // Save code to database
+    const { data: resetCode, error: codeError } = await supabase
+      .from('password_reset_codes')
+      .insert([{
+        email: email,
+        code: code,
+        expires_at: expiresAt,
+        used: false
+      }])
+      .select()
+      .single()
+
+    if (codeError) throw new Error('Kod oluşturulamadı')
+
+    // Send email with Resend
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${import.meta.env.VITE_RESEND_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: 'DashFRC <onboarding@resend.dev>',
+          to: email,
+          subject: '🔐 Şifre Sıfırlama Kodu - DashFRC',
+          html: `
+            <!DOCTYPE html>
+            <html>
+              <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              </head>
+              <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+                <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+                  <!-- Header -->
+                  <div style="text-align: center; margin-bottom: 40px;">
+                    <h1 style="color: #f97316; font-size: 32px; margin: 0; font-weight: bold;">DashFRC</h1>
+                    <p style="color: #6b7280; margin: 10px 0 0 0;">FRC Takım Yönetim Sistemi</p>
+                  </div>
+                  
+                  <!-- Main Content -->
+                  <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <h2 style="color: #111827; font-size: 24px; margin: 0 0 20px 0;">Şifre Sıfırlama Kodu</h2>
+                    
+                    <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                      Merhaba <strong>${user.username}</strong>,
+                    </p>
+                    
+                    <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0;">
+                      Şifre sıfırlama talebiniz için doğrulama kodunuz aşağıdadır:
+                    </p>
+                    
+                    <!-- Code Box -->
+                    <div style="background: linear-gradient(135deg, #f97316 0%, #dc2626 100%); border-radius: 12px; padding: 30px; text-align: center; margin: 0 0 30px 0;">
+                      <div style="background: #ffffff; border-radius: 8px; padding: 20px; display: inline-block;">
+                        <div style="font-size: 48px; font-weight: bold; letter-spacing: 12px; color: #111827; font-family: 'Courier New', monospace;">
+                          ${code}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Warning Box -->
+                    <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; border-radius: 8px; margin: 0 0 30px 0;">
+                      <p style="color: #92400e; font-size: 14px; margin: 0; line-height: 1.6;">
+                        ⏰ <strong>Önemli:</strong> Bu kod <strong>10 dakika</strong> geçerlidir.
+                      </p>
+                    </div>
+                    
+                    <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 0;">
+                      Eğer bu talebi siz yapmadıysanız, bu emaili görmezden gelebilirsiniz. Hesabınızda herhangi bir değişiklik yapılmayacaktır.
+                    </p>
+                  </div>
+                  
+                  <!-- Footer -->
+                  <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+                    <p style="color: #9ca3af; font-size: 12px; margin: 0 0 10px 0;">
+                      Bu email otomatik olarak gönderilmiştir. Lütfen yanıtlamayın.
+                    </p>
+                    <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                      © ${new Date().getFullYear()} DashFRC. Tüm hakları saklıdır.
+                    </p>
+                  </div>
+                </div>
+              </body>
+            </html>
+          `
+        })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        console.error('Resend API Error:', errorData)
+        throw new Error('Email gönderilemedi')
+      }
+
+      console.log('✅ Email başarıyla gönderildi:', email)
+    } catch (emailError) {
+      console.error('Email gönderme hatası:', emailError)
+      // Email gönderilemese bile kodu döndür (geliştirme için)
+      alert(`⚠️ Email gönderilemedi ama kod oluşturuldu!\n\nKodunuz: ${code}\n\n(Lütfen email ayarlarını kontrol edin)`)
+    }
+
+    return { user, code: resetCode }
+  },
+
+  // Verify reset code
+  verifyResetCode: async (email, code) => {
+    const { data, error } = await supabase
+      .from('password_reset_codes')
+      .select('*')
+      .eq('email', email)
+      .eq('code', code)
+      .eq('used', false)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single()
+
+    if (error || !data) {
+      throw new Error('Geçersiz veya süresi dolmuş kod')
     }
 
     return data
   },
 
+  // Mark code as used
+  markCodeAsUsed: async (codeId) => {
+    const { error } = await supabase
+      .from('password_reset_codes')
+      .update({ used: true })
+      .eq('id', codeId)
+
+    if (error) throw new Error(error.message)
+  },
+
   // Reset password
-  resetPassword: async (email, newPassword) => {
+  resetPassword: async (email, newPassword, codeId) => {
+    // Mark code as used
+    await userAPI.markCodeAsUsed(codeId)
+
+    // Update password
     const { data, error } = await supabase
       .from('users')
       .update({ password: newPassword })

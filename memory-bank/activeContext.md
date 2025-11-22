@@ -13,11 +13,16 @@ Feature addition - "Şifremi Unuttum" (Forgot Password) functionality added.
   - Ayarlar → Karşılama Sayfası Düzenle → Direkt editor açılır
   - Editor'deki geri butonu → Ayarlar sayfasına döner
   - Added cameFromSettings state to track navigation context
-- ✅ Added "Şifremi Unuttum" (Forgot Password) feature:
-  - Two-step process: email verification → new password
-  - Added userAPI.checkEmail() and userAPI.resetPassword()
-  - New modal with orange/red gradient theme
-  - Link added to login modal
+- ✅ Added "Şifremi Unuttum" (Forgot Password) feature with email verification:
+  - Three-step process: email → 6-digit code verification → new password
+  - Created password_reset_codes table in database
+  - Added userAPI.sendResetCode(), verifyResetCode(), and resetPassword()
+  - 6-digit code expires in 10 minutes
+  - Progress indicator showing steps 1-2-3
+  - Link positioned under password field in login modal
+  - Integrated Resend API for email delivery
+  - Professional HTML email template with gradient design
+  - VITE_RESEND_API_KEY configured in .env
 
 ## Next Steps
 1. Use Memory Bank for all future sessions

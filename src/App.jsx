@@ -17,11 +17,13 @@ function App() {
   const [showCreateTeamModal, setShowCreateTeamModal] = useState(false)
   const [showBetaWarning, setShowBetaWarning] = useState(false)
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false)
-  const [forgotPasswordStep, setForgotPasswordStep] = useState(1) // 1: email, 2: new password
+  const [forgotPasswordStep, setForgotPasswordStep] = useState(1) // 1: email, 2: code verification, 3: new password
   const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotCode, setForgotCode] = useState('')
   const [forgotNewPassword, setForgotNewPassword] = useState('')
   const [forgotConfirmPassword, setForgotConfirmPassword] = useState('')
   const [forgotPasswordUser, setForgotPasswordUser] = useState(null)
+  const [resetCodeData, setResetCodeData] = useState(null)
   const [loginUsername, setLoginUsername] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
   const [registerUsername, setRegisterUsername] = useState('')
@@ -200,8 +202,9 @@ function App() {
     }
 
     try {
-      const user = await userAPI.checkEmail(forgotEmail.trim())
-      setForgotPasswordUser(user)
+      const result = await userAPI.sendResetCode(forgotEmail.trim())
+      setForgotPasswordUser(result.user)
+      setResetCodeData(result.code)
       setForgotPasswordStep(2)
       setError('')
     } catch (error) {
@@ -212,6 +215,29 @@ function App() {
   }
 
   const handleForgotPasswordStep2 = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
+    if (!forgotCode || forgotCode.length !== 6) {
+      setError('6 haneli kodu girin')
+      setLoading(false)
+      return
+    }
+
+    try {
+      const verifiedCode = await userAPI.verifyResetCode(forgotEmail, forgotCode)
+      setResetCodeData(verifiedCode)
+      setForgotPasswordStep(3)
+      setError('')
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleForgotPasswordStep3 = async (e) => {
     e.preventDefault()
     setError('')
     setLoading(true)
@@ -235,14 +261,16 @@ function App() {
     }
 
     try {
-      await userAPI.resetPassword(forgotEmail, forgotNewPassword)
+      await userAPI.resetPassword(forgotEmail, forgotNewPassword, resetCodeData.id)
       alert('✅ Şifreniz başarıyla sıfırlandı! Şimdi giriş yapabilirsiniz.')
       setShowForgotPasswordModal(false)
       setForgotPasswordStep(1)
       setForgotEmail('')
+      setForgotCode('')
       setForgotNewPassword('')
       setForgotConfirmPassword('')
       setForgotPasswordUser(null)
+      setResetCodeData(null)
       setShowLoginModal(true)
       setError('')
     } catch (error) {
@@ -827,15 +855,30 @@ function App() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">
-              {forgotPasswordStep === 1 ? 'Şifremi Unuttum' : 'Yeni Şifre Belirle'}
+              {forgotPasswordStep === 1 && 'Şifremi Unuttum'}
+              {forgotPasswordStep === 2 && 'Doğrulama Kodu'}
+              {forgotPasswordStep === 3 && 'Yeni Şifre Belirle'}
             </h2>
+            
+            {/* Progress indicator */}
+            <div className="flex items-center justify-center mb-6">
+              <div className="flex items-center space-x-2">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${forgotPasswordStep >= 1 ? 'bg-orange-500 text-white' : 'bg-gray-200 text-gray-500'}`}>1</div>
+                <div className={`w-12 h-1 ${forgotPasswordStep >= 2 ? 'bg-orange-500' : 'bg-gray-200'}`}></div>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${forgotPasswordStep >= 2 ? 'bg-orange-500 text-white' : 'bg-gray-200 text-gray-500'}`}>2</div>
+                <div className={`w-12 h-1 ${forgotPasswordStep >= 3 ? 'bg-orange-500' : 'bg-gray-200'}`}></div>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${forgotPasswordStep >= 3 ? 'bg-orange-500 text-white' : 'bg-gray-200 text-gray-500'}`}>3</div>
+              </div>
+            </div>
+
             {error && (
               <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
                 {error}
               </div>
             )}
             
-            {forgotPasswordStep === 1 ? (
+            {/* Step 1: Email */}
+            {forgotPasswordStep === 1 && (
               <form onSubmit={handleForgotPasswordStep1}>
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -846,11 +889,11 @@ function App() {
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
-                    placeholder="Email adresinizi girin"
+                    placeholder="ornek@email.com"
                     autoFocus
                   />
                   <p className="mt-2 text-sm text-gray-500">
-                    Kayıt olurken kullandığınız email adresini girin
+                    📧 Email adresinize 6 haneli doğrulama kodu göndereceğiz
                   </p>
                 </div>
                 <div className="flex space-x-3">
@@ -872,15 +915,66 @@ function App() {
                     disabled={loading}
                     className="flex-1 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg transition-all font-medium disabled:opacity-50"
                   >
-                    {loading ? 'Kontrol Ediliyor...' : 'Devam Et'}
+                    {loading ? 'Gönderiliyor...' : 'Kod Gönder'}
                   </button>
                 </div>
               </form>
-            ) : (
+            )}
+
+            {/* Step 2: Code Verification */}
+            {forgotPasswordStep === 2 && (
               <form onSubmit={handleForgotPasswordStep2}>
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-blue-700">
+                    📧 <strong>{forgotEmail}</strong> adresine kod gönderildi
+                  </p>
+                </div>
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Doğrulama Kodu
+                  </label>
+                  <input
+                    type="text"
+                    value={forgotCode}
+                    onChange={(e) => setForgotCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none text-center text-2xl font-bold tracking-widest"
+                    placeholder="000000"
+                    maxLength="6"
+                    autoFocus
+                  />
+                  <p className="mt-2 text-sm text-gray-500">
+                    ⏰ Kod 10 dakika geçerlidir
+                  </p>
+                </div>
+                <div className="flex space-x-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotPasswordStep(1)
+                      setForgotCode('')
+                      setError('')
+                    }}
+                    className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium"
+                  >
+                    Geri
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading || forgotCode.length !== 6}
+                    className="flex-1 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg transition-all font-medium disabled:opacity-50"
+                  >
+                    {loading ? 'Doğrulanıyor...' : 'Doğrula'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Step 3: New Password */}
+            {forgotPasswordStep === 3 && (
+              <form onSubmit={handleForgotPasswordStep3}>
                 <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
                   <p className="text-sm text-green-700">
-                    ✓ Email doğrulandı: <strong>{forgotPasswordUser?.username}</strong>
+                    ✓ Kod doğrulandı: <strong>{forgotPasswordUser?.username}</strong>
                   </p>
                 </div>
                 <div className="mb-4">
@@ -912,7 +1006,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      setForgotPasswordStep(1)
+                      setForgotPasswordStep(2)
                       setForgotNewPassword('')
                       setForgotConfirmPassword('')
                       setError('')
@@ -959,7 +1053,7 @@ function App() {
                   autoFocus
                 />
               </div>
-              <div className="mb-4">
+              <div className="mb-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Şifre
                 </label>
@@ -979,6 +1073,21 @@ function App() {
                     {showLoginPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
+              </div>
+              <div className="mb-4 text-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLoginModal(false)
+                    setLoginUsername('')
+                    setLoginPassword('')
+                    setError('')
+                    setShowForgotPasswordModal(true)
+                  }}
+                  className="text-sm text-orange-600 hover:text-orange-700 font-medium hover:underline"
+                >
+                  Şifremi Unuttum
+                </button>
               </div>
               <div className="flex space-x-3">
                 <button
@@ -1001,36 +1110,20 @@ function App() {
                 </button>
               </div>
             </form>
-            <div className="mt-4 space-y-2">
-              <div className="text-center text-sm text-gray-600">
-                <button
-                  onClick={() => {
-                    setShowLoginModal(false)
-                    setLoginUsername('')
-                    setLoginPassword('')
-                    setError('')
-                    setShowForgotPasswordModal(true)
-                  }}
-                  className="text-orange-600 hover:text-orange-700 font-medium"
-                >
-                  Şifremi Unuttum
-                </button>
-              </div>
-              <div className="text-center text-sm text-gray-600">
-                Hesabınız yok mu?{' '}
-                <button
-                  onClick={() => {
-                    setShowLoginModal(false)
-                    setLoginUsername('')
-                    setLoginPassword('')
-                    setError('')
-                    setShowRegisterModal(true)
-                  }}
-                  className="text-blue-600 hover:text-blue-700 font-medium"
-                >
-                  Kayıt Olun
-                </button>
-              </div>
+            <div className="mt-4 text-center text-sm text-gray-600">
+              Hesabınız yok mu?{' '}
+              <button
+                onClick={() => {
+                  setShowLoginModal(false)
+                  setLoginUsername('')
+                  setLoginPassword('')
+                  setError('')
+                  setShowRegisterModal(true)
+                }}
+                className="text-blue-600 hover:text-blue-700 font-medium"
+              >
+                Kayıt Olun
+              </button>
             </div>
           </div>
         </div>
