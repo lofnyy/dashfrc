@@ -1,6 +1,8 @@
-# Takım Yönetimi Uygulaması
+# DashFRC - FRC Takım Yönetim Platformu
 
-Modern ve kullanıcı dostu bir takım yönetim platformu. Kullanıcılar hesap oluşturabilir, takımlar kurabilir ve diğer takımlara katılabilir.
+Modern ve kullanıcı dostu bir FRC takım yönetim ve işbirliği platformu. Kullanıcılar hesap oluşturabilir, takımlar kurabilir, görev yönetimi yapabilir, sosyal paylaşımlar yapabilir ve AI asistanı ile etkileşime geçebilir.
+
+**Versiyon:** 0.28.1
 
 ## 🚀 Özellikler
 
@@ -12,56 +14,49 @@ Modern ve kullanıcı dostu bir takım yönetim platformu. Kullanıcılar hesap 
 - ✅ **Takım Arama**: Takım adı, numarası veya kurucu adı ile arama yapın
 - ✅ **Takım Numarası**: Her takım 1-20000 arası benzersiz numara alır
 - ✅ **Takım Oluşturma**: Kendi takımınızı oluşturun ve yönetin
-- ✅ **Takıma Katılma**: Diğer takımlara kolayca katılın
-- ✅ **Üye Yönetimi**: Takım üyelerini görüntüleyin
-- ✅ **Takım Silme**: Kendi oluşturduğunuz takımları silebilirsiniz
-- ✅ **Takımdan Ayrılma**: Üye olduğunuz takımlardan ayrılabilirsiniz
-- ✅ **Modern UI**: TailwindCSS ile güzel ve responsive tasarım
-- ✅ **Backend API**: Node.js + Express ile RESTful API
-- ✅ **SQLite Database**: Gerçek veritabanı ile kalıcı veri saklama
-- ✅ **Çoklu Kullanıcı**: Farklı cihazlardan erişim ve gerçek zamanlı senkronizasyon
+- ✅ **Takıma Katılma**: Katılma istekleri sistemi ile onay bazlı üyelik
+- ✅ **Üye Yönetimi**: Takım üyelerini görüntüleyin ve yönetin
+- ✅ **Görev Yönetimi**: Takvim ve Kanban board ile görev takibi
+- ✅ **Sosyal Feed**: Takım içi paylaşımlar ve beğeni sistemi
+- ✅ **Eğitim Sistemi**: Genel ve takıma özel eğitim içerikleri
+- ✅ **AI Asistanı**: Çoklu model destekli yapay zeka asistanı
+- ✅ **Kullanıcı Profilleri**: Detaylı profil ve istatistikler
+- ✅ **Landing Page**: Özel takım sayfası oluşturma
+- ✅ **Modern UI**: TailwindCSS ile responsive tasarım
+- ✅ **Supabase Backend**: PostgreSQL veritabanı ve RESTful API
+- ✅ **Gerçek Zamanlı**: Supabase realtime ile canlı güncellemeler
 
 ## 📋 Gereksinimler
 
 - Node.js (v18 veya üzeri)
 - npm veya yarn
+- Supabase hesabı (ücretsiz)
+- Ollama (AI özelliği için, opsiyonel)
 
-## 🛠️ Kurulum
+## 🛠️ Hızlı Kurulum
 
-### Backend Kurulumu
-
-1. Backend klasörüne gidin ve bağımlılıkları yükleyin:
+1. **Bağımlılıkları yükleyin:**
 ```bash
-cd server
 npm install
 ```
 
-2. Backend sunucusunu başlatın:
+2. **Environment variables ayarlayın:**
 ```bash
-npm start
+cp .env.example .env
+# .env dosyasını düzenleyip Supabase bilgilerinizi ekleyin
 ```
 
-Backend `http://localhost:3001` adresinde çalışacak.
-
-### Frontend Kurulumu
-
-1. Ana klasöre dönün ve bağımlılıkları yükleyin:
-```bash
-cd ..
-npm install
-```
-
-2. Frontend geliştirme sunucusunu başlatın:
+3. **Geliştirme sunucusunu başlatın:**
 ```bash
 npm run dev
 ```
 
-3. Tarayıcınızda açın:
+4. **Tarayıcınızda açın:**
 ```
 http://localhost:5173
 ```
 
-**ÖNEMLİ:** Uygulamanın çalışması için hem backend hem frontend sunucularının çalışıyor olması gerekir!
+**Detaylı kurulum için:** [BASLANGIC_REHBERI.md](BASLANGIC_REHBERI.md) dosyasına bakın.
 
 ## 📦 Üretim İçin Derleme
 
@@ -96,28 +91,69 @@ Derlenmiş dosyalar `dist` klasöründe oluşturulacaktır.
 ## 🎨 Teknolojiler
 
 ### Frontend
-- **React 18**: Modern UI framework
-- **Vite**: Hızlı build tool
-- **TailwindCSS**: Utility-first CSS framework
-- **Lucide React**: Güzel ikonlar
+- **React 18.2.0** - Modern UI framework
+- **Vite 5.0.8** - Hızlı build tool
+- **TailwindCSS 3.3.6** - Utility-first CSS framework
+- **Lucide React 0.294.0** - İkon kütüphanesi
 
 ### Backend
-- **Node.js**: JavaScript runtime
-- **Express**: Web framework
-- **SQLite**: Embedded database
-- **better-sqlite3**: SQLite driver
+- **Supabase** - Backend-as-a-Service
+  - PostgreSQL veritabanı
+  - Row Level Security (RLS)
+  - RESTful API
+  - Realtime subscriptions
+- **@supabase/supabase-js 2.39.0** - Supabase client
+
+### AI Integration
+- **Ollama** - Yerel AI model sunucusu
+- **Llama 3.1, 3.2, Mistral, Code Llama, Gemma 2** - Desteklenen modeller
+
+## 📚 Dokümantasyon
+
+### 🧠 Memory Bank (Proje Hafızası)
+**Yeni!** Proje sürekliliği ve hızlı başlangıç için Memory Bank sistemi:
+
+- **[memory-bank/README.md](memory-bank/README.md)** - Memory Bank sistemi rehberi
+- **[memory-bank/QUICK_REFERENCE.md](memory-bank/QUICK_REFERENCE.md)** - Hızlı referans
+- **[memory-bank/projectbrief.md](memory-bank/projectbrief.md)** - Proje özeti
+- **[memory-bank/progress.md](memory-bank/progress.md)** - Güncel durum
+
+### 📖 Türkçe Dokümantasyon
+Proje hakkında detaylı bilgi için aşağıdaki dokümantasyon dosyalarına göz atın:
+
+- **[KOD_DOKUMANTASYONU.md](KOD_DOKUMANTASYONU.md)** - Tüm kodların ne işe yaradığını açıklar
+- **[DEGISIKLIK_GUNLUGU.md](DEGISIKLIK_GUNLUGU.md)** - Her güncellemenin kaydı
+- **[GUNCELLEME_REHBERI.md](GUNCELLEME_REHBERI.md)** - Nasıl güncelleme kaydı yapılır
+- **[DOKUMANTASYON_README.md](DOKUMANTASYON_README.md)** - Dokümantasyon rehberi
+- **[BASLANGIC_REHBERI.md](BASLANGIC_REHBERI.md)** - Detaylı kurulum rehberi
+- **[HIZLI_BASLANGIC.md](HIZLI_BASLANGIC.md)** - Hızlı başlangıç
+- **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Supabase kurulum
 
 ## 📝 Notlar
 
-- Veriler SQLite veritabanında saklanır (`server/team-manager.db`)
-- Backend sunucusu kapanırsa veriler kaybolmaz
-- Şifreler plain text olarak saklanır (sadece demo amaçlı)
-- Production kullanımı için şifre hash'leme eklenmeli
+- Veriler Supabase PostgreSQL veritabanında saklanır
+- Row Level Security (RLS) ile güvenlik sağlanır
+- ⚠️ Şifreler plain text olarak saklanıyor (demo amaçlı)
+- 🔒 Production için bcrypt veya Supabase Auth kullanılmalı
 
 ## 🤝 Katkıda Bulunma
 
-Bu proje açık kaynaklıdır. İyileştirme önerilerinizi bekliyoruz!
+Bu proje açık kaynaklıdır. Katkıda bulunmak için:
+
+1. Projeyi fork edin
+2. Feature branch oluşturun (`git checkout -b feature/amazing-feature`)
+3. Değişikliklerinizi commit edin (`git commit -m 'feat: Add amazing feature'`)
+4. Branch'inizi push edin (`git push origin feature/amazing-feature`)
+5. Pull Request açın
+
+**Önemli:** Her değişiklikten sonra [GUNCELLEME_REHBERI.md](GUNCELLEME_REHBERI.md) dosyasına göre güncelleme kaydı yapın.
 
 ## 📄 Lisans
 
 MIT License
+
+---
+
+**Versiyon:** 0.28.1  
+**Son Güncelleme:** 2024-11-14  
+**Geliştirici:** DashFRC Team
