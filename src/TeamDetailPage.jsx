@@ -17,6 +17,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [showLandingPageEditor, setShowLandingPageEditor] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showTaskBoard, setShowTaskBoard] = useState(false)
+  const [cameFromSettings, setCameFromSettings] = useState(false)
   const [landingPage, setLandingPage] = useState(null)
   const [posts, setPosts] = useState([])
   const [tasks, setTasks] = useState([])
@@ -247,6 +248,23 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const days = getDaysInMonth(selectedDate)
   const weekDays = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
 
+  // Show landing page editor if owner wants to edit
+  if (showLandingPageEditor) {
+    return (
+      <TeamLandingPageEditor
+        team={team}
+        onBack={() => {
+          setShowLandingPageEditor(false)
+          // If we came from settings, go back to settings
+          if (cameFromSettings) {
+            setShowSettings(true)
+            setCameFromSettings(false)
+          }
+        }}
+      />
+    )
+  }
+
   // Show settings page if owner wants to edit
   if (showSettings) {
     return (
@@ -263,17 +281,10 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
           onDeleteTeam(team.id)
           onBack()
         }}
-        onEditLandingPage={() => setShowLandingPageEditor(true)}
-      />
-    )
-  }
-
-  // Show landing page editor if owner wants to edit
-  if (showLandingPageEditor) {
-    return (
-      <TeamLandingPageEditor
-        team={team}
-        onBack={() => setShowLandingPageEditor(false)}
+        onEditLandingPage={() => {
+          setCameFromSettings(true)
+          setShowLandingPageEditor(true)
+        }}
       />
     )
   }

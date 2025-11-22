@@ -1,13 +1,18 @@
 # Active Context - DashFRC
 
 ## Current Work Focus
-Memory Bank system operational. Project cleanup completed.
+Bug fixing - Landing page editor button issue resolved.
 
 ## Recent Changes
 - ✅ Memory Bank structure created (12 files)
 - ✅ Core documentation files established
 - ✅ Removed duplicate/obsolete SQL files (8 files)
 - ✅ Cleaned up temporary documentation
+- ✅ Fixed landing page editor button not working from settings page
+- ✅ Fixed landing page editor navigation flow:
+  - Ayarlar → Karşılama Sayfası Düzenle → Direkt editor açılır
+  - Editor'deki geri butonu → Ayarlar sayfasına döner
+  - Added cameFromSettings state to track navigation context
 
 ## Next Steps
 1. Use Memory Bank for all future sessions
