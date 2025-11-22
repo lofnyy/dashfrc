@@ -52,6 +52,34 @@ export const userAPI = {
 
     if (error) throw new Error(error.message)
     return data || []
+  },
+
+  // Check if email exists
+  checkEmail: async (email) => {
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, username, email')
+      .eq('email', email)
+      .single()
+
+    if (error || !data) {
+      throw new Error('Bu email adresi ile kayıtlı kullanıcı bulunamadı')
+    }
+
+    return data
+  },
+
+  // Reset password
+  resetPassword: async (email, newPassword) => {
+    const { data, error } = await supabase
+      .from('users')
+      .update({ password: newPassword })
+      .eq('email', email)
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
   }
 }
 

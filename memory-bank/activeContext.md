@@ -1,7 +1,7 @@
 # Active Context - DashFRC
 
 ## Current Work Focus
-Bug fixing - Landing page editor button issue resolved.
+Feature addition - "Şifremi Unuttum" (Forgot Password) functionality added.
 
 ## Recent Changes
 - ✅ Memory Bank structure created (12 files)
@@ -13,6 +13,11 @@ Bug fixing - Landing page editor button issue resolved.
   - Ayarlar → Karşılama Sayfası Düzenle → Direkt editor açılır
   - Editor'deki geri butonu → Ayarlar sayfasına döner
   - Added cameFromSettings state to track navigation context
+- ✅ Added "Şifremi Unuttum" (Forgot Password) feature:
+  - Two-step process: email verification → new password
+  - Added userAPI.checkEmail() and userAPI.resetPassword()
+  - New modal with orange/red gradient theme
+  - Link added to login modal
 
 ## Next Steps
 1. Use Memory Bank for all future sessions
