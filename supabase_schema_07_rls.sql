@@ -76,6 +76,7 @@ ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
 
 -- Users policies
 CREATE POLICY "Public read access" ON users FOR SELECT USING (true);
+CREATE POLICY "Anyone can register" ON users FOR INSERT WITH CHECK (true);
 
 -- Teams policies
 CREATE POLICY "Public teams visible" ON teams FOR SELECT USING (is_public = true);
