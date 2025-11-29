@@ -1074,7 +1074,7 @@ function App() {
                   </button>
                 </div>
               </div>
-              <div className="mb-4 text-right">
+              <div className="mb-4" style={{ textAlign: 'right' }}>
                 <button
                   type="button"
                   onClick={() => {
