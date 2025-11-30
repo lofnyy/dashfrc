@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS join_requests (
   message TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  reviewed_at TIMESTAMPTZ,
+  reviewed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
   UNIQUE(team_id, user_id, status)
 );
 

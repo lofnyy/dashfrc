@@ -53,7 +53,7 @@ npm run dev
 
 4. **Tarayıcınızda açın:**
 ```
-http://localhost:5173
+dashfrc.netlify.app
 ```
 
 **Detaylı kurulum için:** [BASLANGIC_REHBERI.md](BASLANGIC_REHBERI.md) dosyasına bakın.

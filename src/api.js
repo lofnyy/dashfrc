@@ -69,7 +69,7 @@ export const userAPI = {
 
     // Generate 6-digit code
     const code = Math.floor(100000 + Math.random() * 900000).toString()
-    
+
     // Calculate expiry time (10 minutes from now)
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
@@ -487,14 +487,41 @@ export const teamAPI = {
       throw new Error('Sadece takım kurucusu katılma isteklerini onaylayabilir')
     }
 
-    // Get request
+    // Get request details
     const { data: request } = await supabase
       .from('join_requests')
-      .select('user_id')
+      .select('user_id, status')
       .eq('id', requestId)
       .single()
 
     if (!request) throw new Error('İstek bulunamadı')
+
+    if (request.status === 'approved') {
+      throw new Error('Bu istek zaten onaylanmış')
+    }
+
+    // Check if user is already a member
+    const { data: existingMember } = await supabase
+      .from('team_members')
+      .select('*')
+      .eq('team_id', teamId)
+      .eq('user_id', request.user_id)
+      .single()
+
+    if (existingMember) {
+      // User is already a member, just update request status
+      const { error: updateError } = await supabase
+        .from('join_requests')
+        .update({
+          status: 'approved',
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: userId
+        })
+        .eq('id', requestId)
+
+      if (updateError) throw new Error(updateError.message)
+      return { message: 'Kullanıcı zaten takım üyesi' }
+    }
 
     // Add user to team
     const { error: memberError } = await supabase
@@ -559,38 +586,55 @@ export const teamAPI = {
 // Task API calls
 export const taskAPI = {
   getAll: async (teamId) => {
-    const { data, error } = await supabase
+    const { data: tasks, error } = await supabase
       .from('tasks')
       .select('*')
       .eq('team_id', teamId)
       .order('date', { ascending: true })
 
     if (error) throw new Error(error.message)
-    
-    return (data || []).map(task => ({
+
+    return (tasks || []).map(task => ({
       ...task,
       teamId: task.team_id,
       createdBy: task.created_by,
       createdAt: task.created_at,
-      completed: task.completed ? 1 : 0
+      completed: task.completed ? 1 : 0,
+      endDate: task.end_date,
+      color: task.color || '#3B82F6'
     }))
   },
 
-  create: async (teamId, title, date, createdBy) => {
+  create: async (teamId, title, date, endDate, color, createdBy) => {
+    const insertData = {
+      team_id: teamId,
+      title,
+      date,
+      created_by: createdBy,
+      color: color || '#3B82F6'
+    }
+
+    // Only add end_date if provided and different from start date
+    if (endDate && endDate !== date) {
+      insertData.end_date = endDate
+    }
+
     const { data, error } = await supabase
       .from('tasks')
-      .insert([{ team_id: teamId, title, date, created_by: createdBy }])
+      .insert([insertData])
       .select()
       .single()
 
     if (error) throw new Error(error.message)
-    
+
     return {
       ...data,
       teamId: data.team_id,
       createdBy: data.created_by,
       createdAt: data.created_at,
-      completed: data.completed ? 1 : 0
+      completed: data.completed ? 1 : 0,
+      endDate: data.end_date,
+      color: data.color
     }
   },
 
@@ -665,7 +709,7 @@ export const postAPI = {
       .single()
 
     if (error) throw new Error(error.message)
-    
+
     return {
       ...data,
       teamId: data.team_id,
@@ -1025,7 +1069,7 @@ export const tutorialAPI = {
 
     const { error } = await supabase
       .from('tutorials')
-      .update({ 
+      .update({
         content,
         updated_at: new Date().toISOString()
       })
@@ -1090,7 +1134,7 @@ export const aiConversationAPI = {
   update: async (conversationId, title) => {
     const { error } = await supabase
       .from('ai_conversations')
-      .update({ 
+      .update({
         title,
         updated_at: new Date().toISOString()
       })

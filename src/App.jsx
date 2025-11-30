@@ -46,20 +46,20 @@ function App() {
   useEffect(() => {
     const savedCurrentUser = localStorage.getItem('currentUser')
     const savedViewMode = localStorage.getItem('viewMode')
-    
+
     if (savedCurrentUser) {
       setCurrentUser(JSON.parse(savedCurrentUser))
     }
     if (savedViewMode && savedViewMode !== 'home') {
       setViewMode(savedViewMode)
     }
-    
+
     // Check if beta warning was shown for this version
     const betaWarningShown = localStorage.getItem('betaWarningShown')
     if (betaWarningShown !== APP_VERSION) {
       setShowBetaWarning(true)
     }
-    
+
     loadData()
   }, [])
 
@@ -76,7 +76,7 @@ function App() {
       ])
       setUsers(usersData)
       setTeams(teamsData)
-      
+
       // Restore selected team if in team-detail mode
       const savedTeamId = localStorage.getItem('selectedTeamId')
       const savedViewMode = localStorage.getItem('viewMode')
@@ -170,7 +170,7 @@ function App() {
 
     try {
       const user = await userAPI.login(loginUsername.trim(), loginPassword)
-      
+
       setCurrentUser(user)
       setLoginUsername('')
       setLoginPassword('')
@@ -328,7 +328,7 @@ function App() {
 
     try {
       await teamAPI.leave(teamId, currentUser.id)
-      
+
       setTeams(teams.map(team => {
         if (team.id === teamId) {
           return { ...team, members: team.members.filter(id => id !== currentUser.id) }
@@ -434,7 +434,7 @@ function App() {
                 <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">FRC Takım Yönetim Platformu</p>
               </div>
             </div>
-            
+
             <div className="flex items-center space-x-1 sm:space-x-4">
               {/* Mobile: Icon only, Desktop: Icon + Text */}
               <button
@@ -453,7 +453,7 @@ function App() {
                 <BookOpen className="w-4 h-4" />
                 <span className="hidden sm:inline">Eğitimler</span>
               </button>
-              
+
               {currentUser ? (
                 <button
                   onClick={() => setViewMode('profile')}
@@ -503,7 +503,7 @@ function App() {
               className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none shadow-sm"
             />
           </div>
-          
+
           {/* Create Team Button */}
           {currentUser && (
             <button
@@ -585,12 +585,12 @@ function App() {
             const filteredTeams = teams.filter(team => {
               const query = searchQuery.toLowerCase().trim()
               if (!query) return true
-              
+
               const matchesName = team.name.toLowerCase().includes(query)
               const matchesNumber = team.number.toString().includes(query)
               const owner = getUserById(team.createdBy)
               const matchesOwner = owner?.username.toLowerCase().includes(query)
-              
+
               return matchesName || matchesNumber || matchesOwner
             })
 
@@ -741,7 +741,7 @@ function App() {
       {showRegisterModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Kayıt Ol</h2>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Kayıt Ol</h2>
             {error && (
               <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
                 {error}
@@ -859,7 +859,7 @@ function App() {
               {forgotPasswordStep === 2 && 'Doğrulama Kodu'}
               {forgotPasswordStep === 3 && 'Yeni Şifre Belirle'}
             </h2>
-            
+
             {/* Progress indicator */}
             <div className="flex items-center justify-center mb-6">
               <div className="flex items-center space-x-2">
@@ -876,7 +876,7 @@ function App() {
                 {error}
               </div>
             )}
-            
+
             {/* Step 1: Email */}
             {forgotPasswordStep === 1 && (
               <form onSubmit={handleForgotPasswordStep1}>
@@ -1243,7 +1243,7 @@ function App() {
                   Geliştirme Aşamasında
                 </h3>
                 <p className="text-sm text-gray-700 leading-relaxed">
-                  DashFRC şu anda <strong>beta aşamasında</strong> olup aktif olarak geliştirilmektedir. 
+                  DashFRC şu anda <strong>beta aşamasında</strong> olup aktif olarak geliştirilmektedir.
                   Bazı özellikler eksik veya hatalı olabilir.
                 </p>
               </div>
@@ -1261,9 +1261,9 @@ function App() {
                     <span className="mr-2">•</span>
                     <span>
                       Hatalarla karşılaşırsanız{' '}
-                      <a 
-                        href="https://github.com/lofnyy/dashfrc/issues/new?title=Hata%20Bildirimi&body=**Hata%20Açıklaması:**%0A%0A**Adımlar:**%0A1.%20%0A2.%20%0A3.%20%0A%0A**Beklenen%20Davranış:**%0A%0A**Gerçekleşen%20Davranış:**%0A%0A**Tarayıcı:**%20%0A**Versiyon:**%20v0.28.1" 
-                        target="_blank" 
+                      <a
+                        href="https://github.com/lofnyy/dashfrc/issues/new?title=Hata%20Bildirimi&body=**Hata%20Açıklaması:**%0A%0A**Adımlar:**%0A1.%20%0A2.%20%0A3.%20%0A%0A**Beklenen%20Davranış:**%0A%0A**Gerçekleşen%20Davranış:**%0A%0A**Tarayıcı:**%20%0A**Versiyon:**%20v0.28.1"
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:text-blue-800 font-semibold underline"
                       >

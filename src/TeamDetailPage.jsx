@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit, Settings, Kanban } from 'lucide-react'
+import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit, Settings, Kanban, Gamepad2 } from 'lucide-react'
 import { taskAPI, postAPI, teamAPI, teamLandingPageAPI } from './api'
 import TutorialsPage from './TutorialsPage'
 import TeamLandingPageEditor from './TeamLandingPageEditor'
@@ -9,6 +9,8 @@ import TaskManagementBoard from './TaskManagementBoard'
 export default function TeamDetailPage({ team, currentUser, users, onBack, onLeaveTeam, onDeleteTeam }) {
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [newTaskDate, setNewTaskDate] = useState('')
+  const [newTaskEndDate, setNewTaskEndDate] = useState('')
+  const [newTaskColor, setNewTaskColor] = useState('#3B82F6')
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(null)
   const [showSocialFeed, setShowSocialFeed] = useState(false)
@@ -17,6 +19,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [showLandingPageEditor, setShowLandingPageEditor] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showTaskBoard, setShowTaskBoard] = useState(false)
+  const [showGames, setShowGames] = useState(false)
   const [cameFromSettings, setCameFromSettings] = useState(false)
   const [landingPage, setLandingPage] = useState(null)
   const [posts, setPosts] = useState([])
@@ -24,6 +27,23 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [joinRequests, setJoinRequests] = useState([])
   const [newPostContent, setNewPostContent] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Last read time for chat notifications
+  const [lastReadTime, setLastReadTime] = useState(() => {
+    return localStorage.getItem(`lastReadTime_${team.id}`) || new Date(0).toISOString()
+  })
+
+  // Calculate unread messages
+  const unreadCount = posts.filter(post => new Date(post.createdAt) > new Date(lastReadTime)).length
+
+  // Update last read time when opening chat
+  useEffect(() => {
+    if (showSocialFeed) {
+      const now = new Date().toISOString()
+      setLastReadTime(now)
+      localStorage.setItem(`lastReadTime_${team.id}`, now)
+    }
+  }, [showSocialFeed, posts.length]) // Update when chat opens or new posts arrive while open
 
   // Load tasks and posts from API
   useEffect(() => {
@@ -37,12 +57,12 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
         postAPI.getAll(team.id),
         teamLandingPageAPI.get(team.id)
       ]
-      
+
       // Load join requests if owner
       if (isTeamOwner) {
         promises.push(teamAPI.getJoinRequests(team.id))
       }
-      
+
       const results = await Promise.all(promises)
       setTasks(results[0])
       setPosts(results[1])
@@ -57,29 +77,42 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
 
   const handleApproveRequest = async (requestId) => {
     try {
-      await teamAPI.approveJoinRequest(requestId, team.id, currentUser.id)
-      // Reload data
-      await loadData()
-      alert('Katılma isteği onaylandı!')
+      // Optimistic update: Remove from list immediately
+      setJoinRequests(prev => prev.filter(req => req.id !== requestId))
+
+      const result = await teamAPI.approveJoinRequest(requestId, team.id, currentUser.id)
+
+      // Reload data to be sure, but we already updated UI
+      loadData()
+
+      // Show success message only if it's a real success, not "already member" info
+      if (result && result.message) {
+        // Optional: show toast instead of alert for better UX
+        // alert(result.message) 
+      }
     } catch (error) {
+      // If error, reload data to sync with server
+      loadData()
       alert(error.message)
     }
   }
 
   const handleRejectRequest = async (requestId) => {
     try {
+      // Optimistic update
+      setJoinRequests(prev => prev.filter(req => req.id !== requestId))
+
       await teamAPI.rejectJoinRequest(requestId, team.id, currentUser.id)
-      // Reload data
-      await loadData()
-      alert('Katılma isteği reddedildi.')
+      loadData()
     } catch (error) {
+      loadData()
       alert(error.message)
     }
   }
 
   const handleRemoveMember = async (memberId) => {
     if (!confirm('Bu üyeyi takımdan atmak istediğinize emin misiniz?')) return
-    
+
     try {
       await teamAPI.removeMember(team.id, memberId, currentUser.id)
       // Reload page to update member list
@@ -97,6 +130,13 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!newTaskTitle.trim() || !newTaskDate) return
+
+    // Validate end date
+    if (newTaskEndDate && newTaskEndDate < newTaskDate) {
+      alert('Bitiş tarihi başlangıç tarihinden önce olamaz!')
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -104,12 +144,16 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
         team.id,
         newTaskTitle.trim(),
         newTaskDate,
+        newTaskEndDate || null,
+        newTaskColor,
         currentUser.id
       )
 
       setTasks([...tasks, newTask])
       setNewTaskTitle('')
       setNewTaskDate('')
+      setNewTaskEndDate('')
+      setNewTaskColor('#3B82F6')
       setSelectedCalendarDate(null)
     } catch (error) {
       alert(error.message)
@@ -125,8 +169,29 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
     const month = String(date.getMonth() + 1).padStart(2, '0')
     const day = String(date.getDate()).padStart(2, '0')
     const dateStr = `${year}-${month}-${day}`
-    setNewTaskDate(dateStr)
-    setSelectedCalendarDate(date)
+
+    // Smart date selection logic:
+    // 1. If no start date, set start date
+    // 2. If start date exists but no end date, set end date
+    // 3. If both exist, reset and set new start date
+    if (!newTaskDate) {
+      setNewTaskDate(dateStr)
+      setSelectedCalendarDate(date)
+    } else if (!newTaskEndDate) {
+      // If clicked date is before start date, swap them
+      if (dateStr < newTaskDate) {
+        setNewTaskEndDate(newTaskDate)
+        setNewTaskDate(dateStr)
+      } else {
+        setNewTaskEndDate(dateStr)
+      }
+      setSelectedCalendarDate(date)
+    } else {
+      // Both dates exist, reset and start new selection
+      setNewTaskDate(dateStr)
+      setNewTaskEndDate('')
+      setSelectedCalendarDate(date)
+    }
   }
 
   const handleAddPost = async (e) => {
@@ -153,14 +218,14 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const handleLikePost = async (postId) => {
     try {
       await postAPI.like(postId, currentUser.id)
-      
+
       setPosts(posts.map(post => {
         if (post.id === postId) {
           const likes = post.likes || []
           const hasLiked = likes.includes(currentUser.id)
           return {
             ...post,
-            likes: hasLiked 
+            likes: hasLiked
               ? likes.filter(id => id !== currentUser.id)
               : [...likes, currentUser.id]
           }
@@ -186,8 +251,8 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const handleToggleTask = async (taskId) => {
     try {
       await taskAPI.toggle(taskId)
-      
-      setTasks(tasks.map(task => 
+
+      setTasks(tasks.map(task =>
         task.id === taskId ? { ...task, completed: task.completed === 1 ? 0 : 1 } : task
       ))
     } catch (error) {
@@ -231,14 +296,18 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
 
   const isSameDay = (date1, date2) => {
     return date1.getDate() === date2.getDate() &&
-           date1.getMonth() === date2.getMonth() &&
-           date1.getFullYear() === date2.getFullYear()
+      date1.getMonth() === date2.getMonth() &&
+      date1.getFullYear() === date2.getFullYear()
   }
 
   const getTasksForDate = (date) => {
     if (!date) return []
     const dateStr = date.toISOString().split('T')[0]
-    return teamTasks.filter(task => task.date === dateStr)
+    return teamTasks.filter(task => {
+      const startDate = task.date
+      const endDate = task.endDate || task.date
+      return dateStr >= startDate && dateStr <= endDate
+    })
   }
 
   const changeMonth = (delta) => {
@@ -310,7 +379,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
         </body>
       </html>
     `
-    
+
     return (
       <div className="min-h-screen bg-gray-50">
         <header className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg">
@@ -346,50 +415,156 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <button
-                onClick={onBack}
-                className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
-                title="Ana Sayfaya Dön"
-              >
-                <ArrowLeft className="w-6 h-6" />
-              </button>
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-sm font-medium text-blue-100">DashFRC</span>
-                  <span className="text-blue-200">/</span>
-                  <span className="text-sm text-blue-100">Takım Detay</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <h1 className="text-3xl font-bold">{team.name}</h1>
-                  <span className="px-3 py-1 bg-white bg-opacity-20 text-sm font-bold rounded-full">
-                    #{team.number}
-                  </span>
-                  {isTeamOwner && (
-                    <span className="inline-flex items-center px-2 py-1 bg-yellow-400 text-yellow-900 text-xs font-bold rounded-full">
-                      <Crown className="w-3 h-3 mr-1" />
-                      Kurucu
+      <header className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg z-20 relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex flex-col space-y-4">
+            {/* Top Row: Back, Title, Stats */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <button
+                  onClick={onBack}
+                  className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+                  title="Ana Sayfaya Dön"
+                >
+                  <ArrowLeft className="w-6 h-6" />
+                </button>
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-sm font-medium text-blue-100">DashFRC</span>
+                    <span className="text-blue-200">/</span>
+                    <span className="text-sm text-blue-100">Takım Detay</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <h1 className="text-2xl font-bold">{team.name}</h1>
+                    <span className="px-3 py-1 bg-white bg-opacity-20 text-sm font-bold rounded-full">
+                      #{team.number}
                     </span>
-                  )}
+                    {isTeamOwner && (
+                      <span className="inline-flex items-center px-2 py-1 bg-yellow-400 text-yellow-900 text-xs font-bold rounded-full">
+                        <Crown className="w-3 h-3 mr-1" />
+                        Kurucu
+                      </span>
+                    )}
+                  </div>
                 </div>
-                {team.description && (
-                  <p className="text-blue-100 mt-1">{team.description}</p>
+              </div>
+              <div className="flex items-center space-x-6">
+                <div className="text-right hidden sm:block">
+                  <p className="text-sm text-blue-100">Üye Sayısı</p>
+                  <p className="text-xl font-bold">{team.members.length}</p>
+                </div>
+                <div className="text-right hidden sm:block">
+                  <p className="text-sm text-blue-100">Görev Sayısı</p>
+                  <p className="text-xl font-bold">{teamTasks.length}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Row: Navigation Buttons */}
+            {isMember && (
+              <div className="flex justify-center space-x-2 sm:space-x-4 overflow-x-auto pb-2 sm:pb-0">
+                <button
+                  onClick={() => {
+                    setShowSocialFeed(false)
+                    setShowTaskBoard(false)
+                    setShowGames(false)
+                  }}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap ${!showSocialFeed && !showTaskBoard && !showGames
+                    ? 'bg-white text-blue-600 shadow-lg'
+                    : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                >
+                  <div className="flex items-center space-x-2">
+                    <Users className="w-5 h-5" />
+                    <span>Takım & Görevler</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowTaskBoard(true)
+                    setShowSocialFeed(false)
+                    setShowGames(false)
+                  }}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap ${showTaskBoard
+                    ? 'bg-white text-purple-600 shadow-lg'
+                    : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                >
+                  <div className="flex items-center space-x-2">
+                    <Kanban className="w-5 h-5" />
+                    <span>Görev Panosu</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowSocialFeed(true)
+                    setShowTaskBoard(false)
+                    setShowGames(false)
+                  }}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap ${showSocialFeed
+                    ? 'bg-white text-blue-600 shadow-lg'
+                    : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                >
+                  <div className="flex items-center space-x-2">
+                    <MessageSquare className="w-5 h-5" />
+                    <span>Takım Sohbeti</span>
+                    {unreadCount > 0 && (
+                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </div>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowGames(true)
+                    setShowTaskBoard(false)
+                    setShowSocialFeed(false)
+                  }}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap ${showGames
+                    ? 'bg-white text-pink-600 shadow-lg'
+                    : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                >
+                  <div className="flex items-center space-x-2">
+                    <Gamepad2 className="w-5 h-5" />
+                    <span>Takım Oyunları</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => setShowTutorials(true)}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all shadow-lg whitespace-nowrap ${showTaskBoard
+                    ? 'bg-white/10 text-white hover:bg-white/20'
+                    : 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700'
+                    }`}
+                >
+                  <div className="flex items-center space-x-2">
+                    <BookOpen className="w-5 h-5" />
+                    <span>Takım Eğitimleri</span>
+                  </div>
+                </button>
+                {isTeamOwner && (
+                  <button
+                    onClick={() => setShowSettings(true)}
+                    className={`px-4 py-2 rounded-lg font-medium transition-all shadow-lg relative whitespace-nowrap ${showTaskBoard
+                      ? 'bg-white/10 text-white hover:bg-white/20'
+                      : 'bg-gradient-to-r from-gray-700 to-gray-900 text-white hover:from-gray-800 hover:to-black'
+                      }`}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <Settings className="w-5 h-5" />
+                      <span>Takım Yönetimi</span>
+                      {joinRequests.length > 0 && (
+                        <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                          {joinRequests.length}
+                        </span>
+                      )}
+                    </div>
+                  </button>
                 )}
               </div>
-            </div>
-            <div className="flex items-center space-x-6">
-              <div className="text-right">
-                <p className="text-sm text-blue-100">Üye Sayısı</p>
-                <p className="text-2xl font-bold">{team.members.length}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-blue-100">Görev Sayısı</p>
-                <p className="text-2xl font-bold">{teamTasks.length}</p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </header>
@@ -405,91 +580,9 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
       ) : (
         <>
           {/* Main Content */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {/* Toggle Buttons */}
+          <div className={showTaskBoard ? "w-full h-[calc(100vh-140px)] flex flex-col" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"}>
             {/* Show tabs only for team members */}
-            {isMember ? (
-              <div className="mb-6 flex justify-center space-x-4">
-                <button
-                  onClick={() => {
-                    setShowSocialFeed(false)
-                    setShowTaskBoard(false)
-                  }}
-                  className={`px-6 py-3 rounded-lg font-medium transition-all ${
-                    !showSocialFeed && !showTaskBoard
-                      ? 'bg-blue-500 text-white shadow-lg'
-                  : 'bg-white text-gray-600 hover:bg-gray-50'
-              }`}
-                >
-                  <div className="flex items-center space-x-2">
-                    <Users className="w-5 h-5" />
-                    <span>Takım & Görevler</span>
-                  </div>
-                </button>
-                <button
-                  onClick={() => {
-                    setShowTaskBoard(true)
-                    setShowSocialFeed(false)
-                  }}
-                  className={`px-6 py-3 rounded-lg font-medium transition-all ${
-                    showTaskBoard
-                      ? 'bg-purple-500 text-white shadow-lg'
-                      : 'bg-white text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <div className="flex items-center space-x-2">
-                    <Kanban className="w-5 h-5" />
-                    <span>Görev Panosu</span>
-                  </div>
-                </button>
-                <button
-                  onClick={() => {
-                    setShowSocialFeed(true)
-                    setShowTaskBoard(false)
-                  }}
-                  className={`px-6 py-3 rounded-lg font-medium transition-all ${
-                    showSocialFeed
-                      ? 'bg-blue-500 text-white shadow-lg'
-                      : 'bg-white text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <div className="flex items-center space-x-2">
-                    <MessageSquare className="w-5 h-5" />
-                    <span>Sosyal Feed</span>
-                    {posts.length > 0 && (
-                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                        {posts.length}
-                      </span>
-                    )}
-                  </div>
-                </button>
-                <button
-                  onClick={() => setShowTutorials(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium transition-all shadow-lg"
-                >
-                  <div className="flex items-center space-x-2">
-                    <BookOpen className="w-5 h-5" />
-                    <span>Takım Eğitimleri</span>
-                  </div>
-                </button>
-                {isTeamOwner && (
-                  <button
-                    onClick={() => setShowSettings(true)}
-                    className="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg font-medium transition-all shadow-lg relative"
-                  >
-                    <div className="flex items-center space-x-2">
-                      <Settings className="w-5 h-5" />
-                      <span>Takım Yönetimi</span>
-                      {joinRequests.length > 0 && (
-                        <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                          {joinRequests.length}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                )}
-              </div>
-            ) : (
+            {!isMember && (
               <div className="text-center py-12 bg-white rounded-xl shadow-md">
                 <Users className="w-16 h-16 mx-auto mb-4 text-gray-300" />
                 <h3 className="text-xl font-semibold text-gray-600 mb-2">Takıma Katılın</h3>
@@ -499,360 +592,498 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               </div>
             )}
 
-        {isMember && showTaskBoard ? (
-          /* Task Board View */
-          <TaskManagementBoard
-            team={team}
-            currentUser={currentUser}
-            users={users}
-          />
-        ) : isMember && showSocialFeed ? (
-          /* Social Feed View */
-          <div className="max-w-2xl mx-auto">
-            <div className="bg-white rounded-xl shadow-md p-6 mb-6">
-              <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-                <MessageSquare className="w-5 h-5 mr-2 text-blue-500" />
-                Yeni Gönderi Paylaş
-              </h2>
-              <form onSubmit={handleAddPost} className="space-y-3">
-                <textarea
-                  value={newPostContent}
-                  onChange={(e) => setNewPostContent(e.target.value)}
-                  placeholder="Ne düşünüyorsun?"
-                  rows="3"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                />
-                <button
-                  type="submit"
-                  className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium"
-                >
-                  <Send className="w-5 h-5" />
-                  <span>Paylaş</span>
-                </button>
-              </form>
-            </div>
-
-            {/* Posts Feed */}
-            <div className="space-y-4">
-              {posts.length === 0 ? (
-                <div className="bg-white rounded-xl shadow-md p-12 text-center">
-                  <MessageSquare className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-gray-600 mb-2">Henüz gönderi yok</h3>
-                  <p className="text-gray-500">İlk gönderiyi sen paylaş!</p>
-                </div>
-              ) : (
-                posts.map(post => {
-                  const author = getUserById(post.createdBy)
-                  const likes = post.likes || []
-                  const hasLiked = likes.includes(currentUser.id)
-                  const timeAgo = new Date(post.createdAt).toLocaleString('tr-TR', {
-                    day: 'numeric',
-                    month: 'long',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })
-
-                  return (
-                    <div key={post.id} className="bg-white rounded-xl shadow-md p-6">
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
-                            {author?.username.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-gray-900">{author?.username}</p>
-                            <p className="text-sm text-gray-500">{timeAgo}</p>
-                          </div>
-                        </div>
-                        {post.createdBy === currentUser.id && (
-                          <button
-                            onClick={() => handleDeletePost(post.id)}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                          >
-                            <X className="w-5 h-5" />
-                          </button>
-                        )}
-                      </div>
-                      
-                      <p className="text-gray-800 mb-4 whitespace-pre-wrap">{post.content}</p>
-                      
-                      <div className="flex items-center space-x-4 pt-4 border-t border-gray-200">
-                        <button
-                          onClick={() => handleLikePost(post.id)}
-                          className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-                            hasLiked
-                              ? 'bg-red-50 text-red-600'
-                              : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
-                          }`}
-                        >
-                          <Heart className={`w-5 h-5 ${hasLiked ? 'fill-current' : ''}`} />
-                          <span className="font-medium">{likes.length}</span>
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          </div>
-        ) : isMember ? (
-          /* Team & Tasks View */
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Left Sidebar - Team Members */}
-            <div className="lg:col-span-1">
-              <div className="bg-white rounded-xl shadow-md p-6 sticky top-6">
-              <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-                <Users className="w-5 h-5 mr-2 text-blue-500" />
-                Takım Üyeleri
-              </h2>
-              <div className="space-y-3">
-                {team.members.map(memberId => {
-                  const member = getUserById(memberId)
-                  const isCreator = memberId === team.createdBy
-                  
-                  return member ? (
-                    <div
-                      key={memberId}
-                      className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
-                    >
-                      <div className="flex items-center space-x-3 flex-1 min-w-0">
-                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">
-                          {member.username.charAt(0).toUpperCase()}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-gray-900 truncate">{member.username}</p>
-                          {isCreator && (
-                            <span className="inline-flex items-center text-xs text-yellow-700">
-                              <Crown className="w-3 h-3 mr-1" />
-                              Kurucu
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {isTeamOwner && !isCreator && (
-                        <button
-                          onClick={() => handleRemoveMember(memberId)}
-                          className="flex items-center space-x-1 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
-                          title="Takımdan At"
-                        >
-                          <UserMinus className="w-4 h-4" />
-                          <span>At</span>
-                        </button>
-                      )}
-                    </div>
-                  ) : null
-                })}
-              </div>
-              
-              {/* Leave Team Button */}
-              {currentUser && !isTeamOwner && isMember && (
-                <button
-                  onClick={() => {
-                    if (confirm('Takımdan ayrılmak istediğinizden emin misiniz?')) {
-                      onLeaveTeam(team.id)
-                      onBack()
-                    }
-                  }}
-                  className="w-full mt-4 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-sm"
-                >
-                  Takımdan Ayrıl
-                </button>
-              )}
-              
-              {/* Delete Team Button */}
-              {isTeamOwner && (
-                <button
-                  onClick={() => {
-                    if (confirm('Bu takımı silmek istediğinizden emin misiniz?')) {
-                      onDeleteTeam(team.id)
-                      onBack()
-                    }
-                  }}
-                  className="w-full mt-4 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors font-medium text-sm flex items-center justify-center space-x-2"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Takımı Sil</span>
-                </button>
-              )}
-              </div>
-            </div>
-
-            {/* Middle - Calendar */}
-            <div className="lg:col-span-2">
-            <div className="bg-white rounded-xl shadow-md p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-bold text-gray-900 flex items-center">
-                  <Calendar className="w-5 h-5 mr-2 text-blue-500" />
-                  Takvim
-                </h2>
-                <div className="flex items-center space-x-2">
-                  <button
-                    onClick={() => changeMonth(-1)}
-                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                  >
-                    ←
-                  </button>
-                  <span className="text-sm font-medium px-4">{formatDate(selectedDate)}</span>
-                  <button
-                    onClick={() => changeMonth(1)}
-                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                  >
-                    →
-                  </button>
-                </div>
-              </div>
-
-              {/* Calendar Grid */}
-              <div className="grid grid-cols-7 gap-2">
-                {/* Week day headers */}
-                {weekDays.map(day => (
-                  <div key={day} className="text-center text-xs font-semibold text-gray-600 py-2">
-                    {day}
+            {isMember && showTaskBoard ? (
+              /* Task Board View */
+              <TaskManagementBoard
+                team={team}
+                currentUser={currentUser}
+                users={users}
+              />
+            ) : isMember && showSocialFeed ? (
+              /* WhatsApp-Style Chat View */
+              <div className="max-w-4xl mx-auto">
+                <div className="bg-white rounded-xl shadow-md flex flex-col" style={{ height: 'calc(100vh - 300px)' }}>
+                  {/* Chat Header */}
+                  <div className="p-4 border-b border-gray-200 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-t-xl">
+                    <h2 className="text-lg font-bold flex items-center">
+                      <MessageSquare className="w-5 h-5 mr-2" />
+                      Takım Sohbeti
+                    </h2>
+                    <p className="text-sm text-blue-100">{team.members.length} üye</p>
                   </div>
-                ))}
-                
-                {/* Calendar days */}
-                {days.map((day, index) => {
-                  if (!day) {
-                    return <div key={`empty-${index}`} className="aspect-square" />
-                  }
-                  
-                  const dayTasks = getTasksForDate(day)
-                  const isToday = isSameDay(day, new Date())
-                  
-                  const isSelected = selectedCalendarDate && isSameDay(day, selectedCalendarDate)
-                  
-                  return (
-                    <div
-                      key={index}
-                      onClick={() => handleDayClick(day)}
-                      className={`aspect-square p-2 rounded-lg border-2 transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-green-500 bg-green-50 ring-2 ring-green-300'
-                          : isToday
-                          ? 'border-blue-500 bg-blue-50'
-                          : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
-                      }`}
-                    >
-                      <div className="text-sm font-semibold text-gray-900">
-                        {day.getDate()}
-                        {isSelected && <span className="ml-1 text-green-600">✓</span>}
-                      </div>
-                      {dayTasks.length > 0 && (
-                        <div className="mt-1 space-y-1">
-                          {dayTasks.slice(0, 2).map(task => (
-                            <div
-                              key={task.id}
-                              className={`text-xs px-1 py-0.5 rounded truncate ${
-                                task.completed === 1
-                                  ? 'bg-green-100 text-green-700 line-through'
-                                  : 'bg-blue-100 text-blue-700'
-                              }`}
-                            >
-                              {task.title}
-                            </div>
-                          ))}
-                          {dayTasks.length > 2 && (
-                            <div className="text-xs text-gray-500">+{dayTasks.length - 2}</div>
-                          )}
+
+                  {/* Messages Area (Scrollable) */}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
+                    {posts.length === 0 ? (
+                      <div className="flex items-center justify-center h-full">
+                        <div className="text-center">
+                          <MessageSquare className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                          <h3 className="text-xl font-semibold text-gray-600 mb-2">Henüz mesaj yok</h3>
+                          <p className="text-gray-500">İlk mesajı sen gönder!</p>
                         </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-            </div>
+                      </div>
+                    ) : (
+                      posts.map(post => {
+                        const author = getUserById(post.createdBy)
+                        const isOwnMessage = post.createdBy === currentUser.id
+                        const timeAgo = new Date(post.createdAt).toLocaleTimeString('tr-TR', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })
 
-            {/* Right Sidebar - Tasks */}
-            <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl shadow-md p-6">
-              <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-                <CheckSquare className="w-5 h-5 mr-2 text-blue-500" />
-                Görevler
-              </h2>
+                        return (
+                          <div
+                            key={post.id}
+                            className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}
+                          >
+                            {!isOwnMessage && (
+                              <div className="flex items-start space-x-2 max-w-[70%]">
+                                {/* Avatar */}
+                                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                                  {author?.username.charAt(0).toUpperCase()}
+                                </div>
 
-              {/* Add Task Form */}
-              <form onSubmit={handleSubmit} className="mb-6 space-y-3">
-                <input
-                  type="text"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Görev başlığı"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                />
-                <input
-                  type="date"
-                  value={newTaskDate}
-                  onChange={(e) => setNewTaskDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                />
-                <button
-                  type="submit"
-                  className="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-sm"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Görev Ekle</span>
-                </button>
-              </form>
-
-              {/* Tasks List */}
-              <div className="space-y-2 max-h-96 overflow-y-auto">
-                {teamTasks.length === 0 ? (
-                  <p className="text-sm text-gray-500 text-center py-4">Henüz görev yok</p>
-                ) : (
-                  teamTasks
-                    .sort((a, b) => new Date(a.date) - new Date(b.date))
-                    .map(task => {
-                      const creator = getUserById(task.createdBy)
-                      return (
-                        <div
-                          key={task.id}
-                          className={`p-3 rounded-lg border-2 transition-all ${
-                            task.completed === 1
-                              ? 'bg-green-50 border-green-200'
-                              : 'bg-white border-gray-200'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-start space-x-2 flex-1">
-                              <input
-                                type="checkbox"
-                                checked={task.completed === 1}
-                                onChange={() => handleToggleTask(task.id)}
-                                className="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                              />
-                              <div className="flex-1">
-                                <p className={`text-sm font-medium ${task.completed === 1 ? 'line-through text-gray-500' : 'text-gray-900'}`}>
-                                  {task.title}
-                                </p>
-                                <p className="text-xs text-gray-500 mt-1">
-                                  {new Date(task.date).toLocaleDateString('tr-TR')}
-                                </p>
-                                {creator && (
-                                  <p className="text-xs text-gray-400 mt-1">
-                                    {creator.username}
+                                {/* Message Bubble */}
+                                <div>
+                                  <p className="text-xs font-semibold text-gray-700 mb-1">
+                                    {author?.username}
                                   </p>
+                                  <div className="bg-white rounded-lg rounded-tl-none px-4 py-2 shadow-sm">
+                                    <p className="text-sm text-gray-900 whitespace-pre-wrap break-words">{post.content}</p>
+                                    <div className="flex items-center justify-between mt-1">
+                                      <span className="text-xs text-gray-500">{timeAgo}</span>
+                                      {post.createdBy === currentUser.id && (
+                                        <button
+                                          onClick={() => handleDeletePost(post.id)}
+                                          className="ml-2 text-red-500 hover:text-red-700"
+                                          title="Sil"
+                                        >
+                                          <X className="w-3 h-3" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {isOwnMessage && (
+                              <div className="max-w-[70%]">
+                                <div className="bg-blue-500 text-white rounded-lg rounded-tr-none px-4 py-2 shadow-sm">
+                                  <p className="text-sm whitespace-pre-wrap break-words">{post.content}</p>
+                                  <div className="flex items-center justify-between mt-1">
+                                    <span className="text-xs opacity-75">{timeAgo}</span>
+                                    <button
+                                      onClick={() => handleDeletePost(post.id)}
+                                      className="ml-2 text-white hover:text-red-200"
+                                      title="Sil"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+
+                  {/* Input Area (Sticky Bottom) */}
+                  <div className="border-t border-gray-200 bg-white p-4 rounded-b-xl">
+                    <form onSubmit={handleAddPost} className="flex items-center space-x-2">
+                      <input
+                        type="text"
+                        value={newPostContent}
+                        onChange={(e) => setNewPostContent(e.target.value)}
+                        placeholder="Mesaj yaz..."
+                        className="flex-1 px-4 py-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                        autoComplete="off"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!newPostContent.trim()}
+                        className="p-3 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-full transition-colors shadow-md"
+                      >
+                        <Send className="w-5 h-5" />
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            ) : isMember ? (
+              /* Team & Tasks View */
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                {/* Left Sidebar - Team Members */}
+                <div className="lg:col-span-1">
+                  <div className="bg-white rounded-xl shadow-md p-6 sticky top-6">
+                    <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                      <Users className="w-5 h-5 mr-2 text-blue-500" />
+                      Takım Üyeleri
+                    </h2>
+                    <div className="space-y-3">
+                      {team.members.map(memberId => {
+                        const member = getUserById(memberId)
+                        const isCreator = memberId === team.createdBy
+
+                        return member ? (
+                          <div
+                            key={memberId}
+                            className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
+                          >
+                            <div className="flex items-center space-x-3 flex-1 min-w-0">
+                              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">
+                                {member.username.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-gray-900 truncate">{member.username}</p>
+                                {isCreator && (
+                                  <span className="inline-flex items-center text-xs text-yellow-700">
+                                    <Crown className="w-3 h-3 mr-1" />
+                                    Kurucu
+                                  </span>
                                 )}
                               </div>
                             </div>
-                            <button
-                              onClick={() => handleDeleteTask(task.id)}
-                              className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
+                            {isTeamOwner && !isCreator && (
+                              <button
+                                onClick={() => handleRemoveMember(memberId)}
+                                className="flex items-center space-x-1 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
+                                title="Takımdan At"
+                              >
+                                <UserMinus className="w-4 h-4" />
+                                <span>At</span>
+                              </button>
+                            )}
                           </div>
+                        ) : null
+                      })}
+                    </div>
+
+                    {/* Leave Team Button */}
+                    {currentUser && !isTeamOwner && isMember && (
+                      <button
+                        onClick={() => {
+                          if (confirm('Takımdan ayrılmak istediğinizden emin misiniz?')) {
+                            onLeaveTeam(team.id)
+                            onBack()
+                          }
+                        }}
+                        className="w-full mt-4 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-sm"
+                      >
+                        Takımdan Ayrıl
+                      </button>
+                    )}
+
+                    {/* Delete Team Button */}
+                    {isTeamOwner && (
+                      <button
+                        onClick={() => {
+                          if (confirm('Bu takımı silmek istediğinizden emin misiniz?')) {
+                            onDeleteTeam(team.id)
+                            onBack()
+                          }
+                        }}
+                        className="w-full mt-4 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors font-medium text-sm flex items-center justify-center space-x-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Takımı Sil</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Middle - Calendar */}
+                <div className="lg:col-span-2">
+                  <div className="bg-white rounded-xl shadow-md p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h2 className="text-lg font-bold text-gray-900 flex items-center">
+                        <Calendar className="w-5 h-5 mr-2 text-blue-500" />
+                        Takvim
+                      </h2>
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() => changeMonth(-1)}
+                          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        >
+                          ←
+                        </button>
+                        <span className="text-sm font-medium px-4">{formatDate(selectedDate)}</span>
+                        <button
+                          onClick={() => changeMonth(1)}
+                          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        >
+                          →
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Calendar Grid */}
+                    <div className="grid grid-cols-7 gap-2 relative">
+                      {/* Week day headers */}
+                      {weekDays.map((day, i) => (
+                        <div key={day} className="text-center text-xs font-semibold text-gray-600 py-2" style={{ gridRow: 1, gridColumn: i + 1 }}>
+                          {day}
                         </div>
-                      )
-                    })
-                )}
+                      ))}
+
+                      {/* Calendar days */}
+                      {days.map((day, index) => {
+                        const row = Math.floor(index / 7) + 2
+                        const col = (index % 7) + 1
+
+                        if (!day) {
+                          return <div key={`empty-${index}`} className="aspect-square" style={{ gridRow: row, gridColumn: col }} />
+                        }
+
+                        const dayTasks = getTasksForDate(day)
+                        const isToday = isSameDay(day, new Date())
+                        const isSelected = selectedCalendarDate && isSameDay(day, selectedCalendarDate)
+
+                        // Only show single-day tasks in the day cell
+                        const singleDayTasks = dayTasks.filter(task => !task.endDate || task.endDate === task.date)
+
+                        return (
+                          <div
+                            key={index}
+                            onClick={() => handleDayClick(day)}
+                            className={`aspect-square p-2 rounded-lg border-2 transition-all cursor-pointer relative ${isSelected
+                              ? 'border-green-500 bg-green-50 ring-2 ring-green-300'
+                              : isToday
+                                ? 'border-blue-500 bg-blue-50'
+                                : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
+                              }`}
+                            style={{ gridRow: row, gridColumn: col }}
+                          >
+                            <div className="text-sm font-semibold text-gray-900">
+                              {day.getDate()}
+                              {isSelected && <span className="ml-1 text-green-600">✓</span>}
+                            </div>
+                            {singleDayTasks.length > 0 && (
+                              <div className="mt-1 space-y-1">
+                                {singleDayTasks.slice(0, 1).map(task => {
+                                  const taskColor = task.color || '#3B82F6'
+                                  return (
+                                    <div
+                                      key={task.id}
+                                      className={`text-xs px-1 py-0.5 rounded truncate ${task.completed === 1
+                                        ? 'bg-green-100 text-green-700 line-through'
+                                        : ''
+                                        }`}
+                                      style={task.completed !== 1 ? { backgroundColor: taskColor + '20', color: taskColor } : {}}
+                                      title={task.title}
+                                    >
+                                      {task.title}
+                                    </div>
+                                  )
+                                })}
+                                {singleDayTasks.length > 1 && (
+                                  <div className="text-xs text-gray-500">+{singleDayTasks.length - 1}</div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+
+                      {/* Multi-day event strips (Grid Items) */}
+                      {(() => {
+                        const multiDayEvents = teamTasks.filter(task => task.endDate && task.endDate !== task.date)
+                        const eventRows = []
+
+                        multiDayEvents.forEach(task => {
+                          const startDate = new Date(task.date + 'T00:00:00')
+                          const endDate = new Date(task.endDate + 'T00:00:00')
+
+                          // Find which row and column this event starts
+                          const startIndex = days.findIndex(d => d && isSameDay(d, startDate))
+                          const endIndex = days.findIndex(d => d && isSameDay(d, endDate))
+
+                          if (startIndex === -1 || endIndex === -1) return
+
+                          const startRow = Math.floor(startIndex / 7)
+                          const endRow = Math.floor(endIndex / 7)
+                          const startCol = startIndex % 7
+                          const endCol = endIndex % 7
+
+                          // Handle events that span multiple weeks
+                          for (let row = startRow; row <= endRow; row++) {
+                            const colStart = row === startRow ? startCol : 0
+                            const colEnd = row === endRow ? endCol : 6
+                            const span = colEnd - colStart + 1
+
+                            eventRows.push({
+                              task,
+                              row,
+                              colStart,
+                              span,
+                              isFirst: row === startRow,
+                              isLast: row === endRow
+                            })
+                          }
+                        })
+
+                        return eventRows.map((event, idx) => {
+                          const taskColor = event.task.color || '#3B82F6'
+
+                          return (
+                            <div
+                              key={`${event.task.id}-${event.row}`}
+                              className="text-xs font-medium px-2 py-1 text-white truncate pointer-events-auto cursor-pointer self-start mt-8 mx-1 shadow-sm"
+                              style={{
+                                backgroundColor: taskColor,
+                                gridRow: event.row + 2,
+                                gridColumn: `${event.colStart + 1} / span ${event.span}`,
+                                borderRadius: event.isFirst && event.isLast
+                                  ? '0.375rem'
+                                  : event.isFirst
+                                    ? '0.375rem 0 0 0.375rem'
+                                    : event.isLast
+                                      ? '0 0.375rem 0.375rem 0'
+                                      : '0',
+                                zIndex: 10
+                              }}
+                              title={`${event.task.title} (${event.task.date} - ${event.task.endDate})`}
+                            >
+                              {event.isFirst && '📅 '}{event.task.title}{event.isLast && ' ✓'}
+                            </div>
+                          )
+                        })
+                      })()}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Sidebar - Tasks */}
+                <div className="lg:col-span-1">
+                  <div className="bg-white rounded-xl shadow-md p-6">
+                    <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                      <CheckSquare className="w-5 h-5 mr-2 text-blue-500" />
+                      Görevler
+                    </h2>
+
+                    {/* Add Task Form */}
+                    <form onSubmit={handleSubmit} className="mb-6 space-y-3">
+                      <input
+                        type="text"
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        placeholder="Görev başlığı"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      />
+                      <div className="space-y-2">
+                        <label className="text-xs text-gray-600 font-medium">Başlangıç Tarihi</label>
+                        <input
+                          type="date"
+                          value={newTaskDate}
+                          onChange={(e) => setNewTaskDate(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs text-gray-600 font-medium">Bitiş Tarihi (opsiyonel)</label>
+                        <input
+                          type="date"
+                          value={newTaskEndDate}
+                          onChange={(e) => setNewTaskEndDate(e.target.value)}
+                          min={newTaskDate}
+                          placeholder="Çok günlü etkinlikler için"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs text-gray-600 font-medium">Renk</label>
+                        <div className="flex gap-2 flex-wrap">
+                          {[
+                            { name: 'Mavi', value: '#3B82F6' },
+                            { name: 'Yeşil', value: '#10B981' },
+                            { name: 'Kırmızı', value: '#EF4444' },
+                            { name: 'Mor', value: '#8B5CF6' },
+                            { name: 'Turuncu', value: '#F59E0B' },
+                            { name: 'Pembe', value: '#EC4899' },
+                            { name: 'Turkuaz', value: '#06B6D4' },
+                            { name: 'Gri', value: '#6B7280' }
+                          ].map(color => (
+                            <button
+                              key={color.value}
+                              type="button"
+                              onClick={() => setNewTaskColor(color.value)}
+                              className={`w-8 h-8 rounded-full transition-all ${newTaskColor === color.value
+                                ? 'ring-2 ring-offset-2 ring-gray-400 scale-110'
+                                : 'hover:scale-105'
+                                }`}
+                              style={{ backgroundColor: color.value }}
+                              title={color.name}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-sm"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Görev Ekle</span>
+                      </button>
+                    </form>
+
+                    {/* Tasks List */}
+                    <div className="space-y-2 max-h-96 overflow-y-auto">
+                      {teamTasks.length === 0 ? (
+                        <p className="text-sm text-gray-500 text-center py-4">Henüz görev yok</p>
+                      ) : (
+                        teamTasks
+                          .sort((a, b) => new Date(a.date) - new Date(b.date))
+                          .map(task => {
+                            const creator = getUserById(task.createdBy)
+                            return (
+                              <div
+                                key={task.id}
+                                className={`p-3 rounded-lg border-2 transition-all ${task.completed === 1
+                                  ? 'bg-green-50 border-green-200'
+                                  : 'bg-white border-gray-200'
+                                  }`}
+                              >
+                                <div className="flex items-start justify-between">
+                                  <div className="flex items-start space-x-2 flex-1">
+                                    <input
+                                      type="checkbox"
+                                      checked={task.completed === 1}
+                                      onChange={() => handleToggleTask(task.id)}
+                                      className="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                                    />
+                                    <div className="flex-1">
+                                      <p className={`text-sm font-medium ${task.completed === 1 ? 'line-through text-gray-500' : 'text-gray-900'}`}>
+                                        {task.title}
+                                      </p>
+                                      <p className="text-xs text-gray-500 mt-1">
+                                        {new Date(task.date).toLocaleDateString('tr-TR')}
+                                      </p>
+                                      {creator && (
+                                        <p className="text-xs text-gray-400 mt-1">
+                                          {creator.username}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() => handleDeleteTask(task.id)}
+                                    className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
+                                  >
+                                    <X className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            )
+                          })
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-            </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
         </>
       )}
 
