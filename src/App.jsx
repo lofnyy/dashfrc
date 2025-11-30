@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot, AlertCircle, X, User } from 'lucide-react'
+import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot, AlertCircle, X, User, Gamepad2, ArrowLeft } from 'lucide-react'
 import { userAPI, teamAPI } from './api'
 import TeamDetailPage from './TeamDetailPage'
 import TutorialsPage from './TutorialsPage'
@@ -419,6 +419,76 @@ function App() {
     )
   }
 
+  // Show Games page
+  if (viewMode === 'games') {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <button
+                  onClick={() => setViewMode('home')}
+                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <ArrowLeft className="w-6 h-6 text-gray-600" />
+                </button>
+                <div className="flex items-center space-x-2 sm:space-x-3">
+                  <div className="bg-gradient-to-br from-pink-500 to-rose-600 p-1.5 sm:p-2 rounded-lg">
+                    <Gamepad2 className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                  </div>
+                  <h1 className="text-lg sm:text-2xl font-bold text-gray-900">Oyunlar</h1>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="bg-white rounded-xl shadow-md p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {/* Game Card 1 */}
+              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-purple-50 to-pink-50 border-purple-100">
+                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                  <MessageSquare className="w-6 h-6 text-purple-600" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">Kelime Oyunu</h3>
+                <p className="text-gray-600 text-sm mb-4">FRC terimleriyle kelime türetme yarışması.</p>
+                <button className="w-full py-2 bg-purple-600 text-white rounded-lg font-medium opacity-50 cursor-not-allowed">
+                  Yakında
+                </button>
+              </div>
+
+              {/* Game Card 2 */}
+              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-blue-50 to-cyan-50 border-blue-100">
+                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                  <BookOpen className="w-6 h-6 text-blue-600" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">FRC Trivia</h3>
+                <p className="text-gray-600 text-sm mb-4">FRC kuralları ve tarihi hakkında bilgi yarışması.</p>
+                <button className="w-full py-2 bg-blue-600 text-white rounded-lg font-medium opacity-50 cursor-not-allowed">
+                  Yakında
+                </button>
+              </div>
+
+              {/* Game Card 3 */}
+              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-green-50 to-emerald-50 border-green-100">
+                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                  <CheckSquare className="w-6 h-6 text-green-600" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">Görev Yarışı</h3>
+                <p className="text-gray-600 text-sm mb-4">En çok görevi kim tamamlayacak?</p>
+                <button className="w-full py-2 bg-green-600 text-white rounded-lg font-medium opacity-50 cursor-not-allowed">
+                  Yakında
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -444,6 +514,14 @@ function App() {
               >
                 <Bot className="w-4 h-4" />
                 <span className="hidden sm:inline">AI Asistanı</span>
+              </button>
+              <button
+                onClick={() => setViewMode('games')}
+                className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
+                title="Oyunlar"
+              >
+                <Gamepad2 className="w-4 h-4" />
+                <span className="hidden sm:inline">Oyunlar</span>
               </button>
               <button
                 onClick={() => setViewMode('tutorials')}
