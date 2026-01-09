@@ -2,7 +2,7 @@
 
 Modern ve kullanıcı dostu bir FRC takım yönetim ve işbirliği platformu. Kullanıcılar hesap oluşturabilir, takımlar kurabilir, görev yönetimi yapabilir, sosyal paylaşımlar yapabilir ve AI asistanı ile etkileşime geçebilir.
 
-**Versiyon:** 0.28.1
+**Versiyon:** 0.28.2
 
 ## 🚀 Özellikler
 
@@ -25,6 +25,8 @@ Modern ve kullanıcı dostu bir FRC takım yönetim ve işbirliği platformu. Ku
 - ✅ **Modern UI**: TailwindCSS ile responsive tasarım
 - ✅ **Supabase Backend**: PostgreSQL veritabanı ve RESTful API
 - ✅ **Gerçek Zamanlı**: Supabase realtime ile canlı güncellemeler
+- ✅ **Şifre Sıfırlama**: Email doğrulama ile güvenli şifre sıfırlama (Resend API)
+- ✅ **Oyunlar**: FRC Trivia ve Reaksiyon Testi mini oyunları
 
 ## 📋 Gereksinimler
 
@@ -44,6 +46,7 @@ npm install
 ```bash
 cp .env.example .env
 # .env dosyasını düzenleyip Supabase bilgilerinizi ekleyin
+# Şifre sıfırlama için Resend API anahtarını ekleyin (VITE_RESEND_API_KEY)
 ```
 
 3. **Geliştirme sunucusunu başlatın:**
@@ -154,6 +157,6 @@ MIT License
 
 ---
 
-**Versiyon:** 0.28.1  
-**Son Güncelleme:** 2024-11-14  
+**Versiyon:** 0.28.2  
+**Son Güncelleme:** 2024-12-28  
 **Geliştirici:** DashFRC Team
