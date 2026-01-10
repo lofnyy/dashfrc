@@ -90,6 +90,7 @@ DashFRC provides a unified platform that:
 - Landing pages
 - Advanced search
 - Analytics
+- **Games Section** (Trivia, Reaction Time) - For engagement and fun
 
 ## User Personas
 

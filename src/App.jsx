@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
-import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot, AlertCircle, X, User, Gamepad2, ArrowLeft } from 'lucide-react'
+import { Users, Plus, LogIn, LogOut, UserPlus, Trash2, Crown, Eye, EyeOff, Hash, Search, Home, Calendar, MessageSquare, BookOpen, Bot, AlertCircle, X, User, Gamepad2, ArrowLeft, Zap, CheckSquare } from 'lucide-react'
 import { userAPI, teamAPI } from './api'
 import TeamDetailPage from './TeamDetailPage'
 import TutorialsPage from './TutorialsPage'
 import AIAssistantPage from './AIAssistantPage'
 import UserProfilePage from './UserProfilePage'
+import FRCTrivia from './Games/FRCTrivia'
+import ReactionTime from './Games/ReactionTime'
 
 const APP_VERSION = '0.28.1'
 
@@ -16,6 +18,7 @@ function App() {
   const [showRegisterModal, setShowRegisterModal] = useState(false)
   const [showCreateTeamModal, setShowCreateTeamModal] = useState(false)
   const [showBetaWarning, setShowBetaWarning] = useState(false)
+  // Password Reset State - DISABLED TEMPORARILY
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false)
   const [forgotPasswordStep, setForgotPasswordStep] = useState(1) // 1: email, 2: code verification, 3: new password
   const [forgotEmail, setForgotEmail] = useState('')
@@ -40,7 +43,9 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [activeTab, setActiveTab] = useState('all') // 'all' or 'my-teams'
-  const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials', 'ai-assistant', 'profile'
+
+  const [viewMode, setViewMode] = useState('home') // 'home', 'team-detail', 'tutorials', 'ai-assistant', 'profile', 'games'
+  const [activeGame, setActiveGame] = useState(null) // 'trivia', 'reaction', etc.
 
   // Load data from API and localStorage
   useEffect(() => {
@@ -190,95 +195,11 @@ function App() {
     localStorage.clear()
   }
 
-  const handleForgotPasswordStep1 = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    if (!forgotEmail.trim()) {
-      setError('Email adresi gereklidir')
-      setLoading(false)
-      return
-    }
-
-    try {
-      const result = await userAPI.sendResetCode(forgotEmail.trim())
-      setForgotPasswordUser(result.user)
-      setResetCodeData(result.code)
-      setForgotPasswordStep(2)
-      setError('')
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleForgotPasswordStep2 = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    if (!forgotCode || forgotCode.length !== 6) {
-      setError('6 haneli kodu girin')
-      setLoading(false)
-      return
-    }
-
-    try {
-      const verifiedCode = await userAPI.verifyResetCode(forgotEmail, forgotCode)
-      setResetCodeData(verifiedCode)
-      setForgotPasswordStep(3)
-      setError('')
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleForgotPasswordStep3 = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    if (!forgotNewPassword || !forgotConfirmPassword) {
-      setError('Tüm alanları doldurun')
-      setLoading(false)
-      return
-    }
-
-    if (forgotNewPassword.length < 4) {
-      setError('Şifre en az 4 karakter olmalıdır')
-      setLoading(false)
-      return
-    }
-
-    if (forgotNewPassword !== forgotConfirmPassword) {
-      setError('Şifreler eşleşmiyor')
-      setLoading(false)
-      return
-    }
-
-    try {
-      await userAPI.resetPassword(forgotEmail, forgotNewPassword, resetCodeData.id)
-      alert('✅ Şifreniz başarıyla sıfırlandı! Şimdi giriş yapabilirsiniz.')
-      setShowForgotPasswordModal(false)
-      setForgotPasswordStep(1)
-      setForgotEmail('')
-      setForgotCode('')
-      setForgotNewPassword('')
-      setForgotConfirmPassword('')
-      setForgotPasswordUser(null)
-      setResetCodeData(null)
-      setShowLoginModal(true)
-      setError('')
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setLoading(false)
-    }
-  }
+  /* Password Reset Handlers - DISABLED TEMPORARILY
+  const handleForgotPasswordStep1 = async (e) => { ... }
+  const handleForgotPasswordStep2 = async (e) => { ... }
+  const handleForgotPasswordStep3 = async (e) => { ... }
+  */
 
   const handleCreateTeam = async (e) => {
     e.preventDefault()
@@ -421,6 +342,13 @@ function App() {
 
   // Show Games page
   if (viewMode === 'games') {
+    if (activeGame === 'trivia') {
+      return <FRCTrivia onBack={() => setActiveGame(null)} />
+    }
+    if (activeGame === 'reaction') {
+      return <ReactionTime onBack={() => setActiveGame(null)} />
+    }
+
     return (
       <div className="min-h-screen bg-gray-50">
         <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
@@ -448,31 +376,31 @@ function App() {
           <div className="bg-white rounded-xl shadow-md p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {/* Game Card 1 */}
-              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-purple-50 to-pink-50 border-purple-100">
+              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-purple-50 to-pink-50 border-purple-100 cursor-pointer" onClick={() => setActiveGame('trivia')}>
                 <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
                   <MessageSquare className="w-6 h-6 text-purple-600" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Kelime Oyunu</h3>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">FRC Trivia</h3>
                 <p className="text-gray-600 text-sm mb-4">FRC terimleriyle kelime türetme yarışması.</p>
-                <button className="w-full py-2 bg-purple-600 text-white rounded-lg font-medium opacity-50 cursor-not-allowed">
-                  Yakında
+                <button className="w-full py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors">
+                  Oyna
                 </button>
               </div>
 
               {/* Game Card 2 */}
-              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-blue-50 to-cyan-50 border-blue-100">
+              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-blue-50 to-cyan-50 border-blue-100 cursor-pointer" onClick={() => setActiveGame('reaction')}>
                 <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-                  <BookOpen className="w-6 h-6 text-blue-600" />
+                  <Zap className="w-6 h-6 text-blue-600" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">FRC Trivia</h3>
-                <p className="text-gray-600 text-sm mb-4">FRC kuralları ve tarihi hakkında bilgi yarışması.</p>
-                <button className="w-full py-2 bg-blue-600 text-white rounded-lg font-medium opacity-50 cursor-not-allowed">
-                  Yakında
+                <h3 className="text-lg font-bold text-gray-900 mb-2">Refleks Testi</h3>
+                <p className="text-gray-600 text-sm mb-4">Reflekslerini test et! Ne kadar hızlısın?</p>
+                <button className="w-full py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                  Oyna
                 </button>
               </div>
 
               {/* Game Card 3 */}
-              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-green-50 to-emerald-50 border-green-100">
+              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-green-50 to-emerald-50 border-green-100 opacity-75">
                 <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
                   <CheckSquare className="w-6 h-6 text-green-600" />
                 </div>
@@ -569,7 +497,7 @@ function App() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         {/* Search Bar and Create Team Button */}
-        <div className="mb-8 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+        <div className="mb-6 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
           {/* Search Bar */}
           <div className="flex-1 relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -593,6 +521,37 @@ function App() {
             </button>
           )}
         </div>
+
+        {/* Tab Switcher - My Teams / All Teams */}
+        {currentUser && (
+          <div className="mb-8 flex justify-center sm:justify-start">
+            <div className="relative bg-gray-200 p-1 rounded-xl flex w-full max-w-md sm:w-80 shadow-inner">
+              {/* Sliding Background Indicator */}
+              <div
+                className={`absolute top-1 bottom-1 w-[calc(50%-4px)] bg-white rounded-lg shadow-sm transition-all duration-300 ease-out ${activeTab === 'all' ? 'left-1' : 'left-[calc(50%+1px)]'
+                  }`}
+              />
+
+              <button
+                onClick={() => setActiveTab('all')}
+                className={`relative z-10 flex-1 flex items-center justify-center space-x-2 py-2 text-sm font-semibold transition-colors duration-200 ${activeTab === 'all' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'
+                  }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>Tüm Takımlar</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('my-teams')}
+                className={`relative z-10 flex-1 flex items-center justify-center space-x-2 py-2 text-sm font-semibold transition-colors duration-200 ${activeTab === 'my-teams' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'
+                  }`}
+              >
+                <User className="w-4 h-4" />
+                <span>Benim Takımlarım</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Teams Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -659,8 +618,15 @@ function App() {
               </div>
             </div>
           ) : (() => {
-            // Filter teams based on search query
+            // Filter teams based on search query AND active tab
             const filteredTeams = teams.filter(team => {
+              // 1. Tab Filter
+              if (activeTab === 'my-teams' && currentUser) {
+                const isMemberOfTeam = team.members.includes(currentUser.id)
+                if (!isMemberOfTeam) return false
+              }
+
+              // 2. Search Filter
               const query = searchQuery.toLowerCase().trim()
               if (!query) return true
 
@@ -1152,6 +1118,7 @@ function App() {
                   </button>
                 </div>
               </div>
+              {/* Password Reset Link - DISABLED TEMPORARILY
               <div className="mb-4" style={{ textAlign: 'right', marginTop: '4px' }}>
                 <button
                   type="button"
@@ -1167,6 +1134,7 @@ function App() {
                   Şifremi Unuttum
                 </button>
               </div>
+              */}
               <div className="flex space-x-3">
                 <button
                   type="button"

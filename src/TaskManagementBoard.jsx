@@ -50,10 +50,10 @@ export default function TaskManagementBoard({ team, currentUser, users }) {
         taskManagementAPI.getCards(team.id)
       ])
 
-      // Initialize positions if they are 0 (scatter them a bit for visibility)
+      // Initialize positions: If x is 0, it means it's a new or unpositioned column, so scatter it.
       const initializedColumns = columnsData.map((col, index) => ({
         ...col,
-        x: col.x || index * 350 + 50,
+        x: col.x || (index * 350 + 50), // 0 ise (falsey) dağıt
         y: col.y || 50
       }))
 
@@ -120,7 +120,9 @@ export default function TaskManagementBoard({ team, currentUser, users }) {
       const col = columns.find(c => c.id === draggedColumnId)
       if (col) {
         try {
-          await taskManagementAPI.updateColumn(col.id, { x: col.x, y: col.y })
+          const roundedX = Math.round(col.x)
+          const roundedY = Math.round(col.y)
+          await taskManagementAPI.updateColumn(col.id, { x: roundedX, y: roundedY })
         } catch (error) {
           console.error('Pozisyon kaydedilemedi:', error)
         }
@@ -185,7 +187,7 @@ export default function TaskManagementBoard({ team, currentUser, users }) {
       const centerX = (-viewport.x + window.innerWidth / 2) / viewport.scale
       const centerY = (-viewport.y + window.innerHeight / 2) / viewport.scale
 
-      await taskManagementAPI.createColumn(team.id, newColumnTitle, newColumnColor)
+      await taskManagementAPI.createColumn(team.id, newColumnTitle, newColumnColor, centerX, centerY)
       // Note: API should handle x/y creation or we update it after
       // For now, reloadData will place it at default or we can update it immediately
       setNewColumnTitle('')

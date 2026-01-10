@@ -14,7 +14,7 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
   const [loading, setLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(null)
-  
+
   // Form states
   const [newTitle, setNewTitle] = useState('')
   const [newContent, setNewContent] = useState('')
@@ -30,7 +30,7 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
         tutorialAPI.getAll(type, teamId),
         tutorialAPI.getCategories()
       ])
-      
+
       setTutorials(tutorialsData)
       setCategories(categoriesData)
 
@@ -118,7 +118,7 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
 
   const filteredTutorials = tutorials.filter(tutorial => {
     const matchesSearch = tutorial.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         tutorial.content.toLowerCase().includes(searchQuery.toLowerCase())
+      tutorial.content.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesCategory = !selectedCategory || tutorial.categories?.includes(selectedCategory)
     return matchesSearch && matchesCategory
   })
@@ -136,8 +136,16 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
         onDelete={() => {
           setSelectedTutorial(null)
           loadData()
-          onBack()
         }}
+        onApprove={() => {
+          handleApproveTutorial(selectedTutorial.id)
+          setSelectedTutorial(null)
+        }}
+        onReject={() => {
+          handleRejectTutorial(selectedTutorial.id)
+          setSelectedTutorial(null)
+        }}
+        isAdmin={isAdmin}
       />
     )
   }
@@ -161,8 +169,8 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                   <span>{type === 'general' ? 'Genel Eğitimler' : 'Takım Eğitimleri'}</span>
                 </h1>
                 <p className="text-blue-100 mt-1">
-                  {type === 'general' 
-                    ? 'Tüm FRC topluluğu için eğitim içerikleri' 
+                  {type === 'general'
+                    ? 'Tüm FRC topluluğu için eğitim içerikleri'
                     : 'Takımınıza özel eğitim materyalleri'}
                 </p>
               </div>
@@ -196,7 +204,10 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
               <div className="space-y-3">
                 {pendingTutorials.map(tutorial => (
                   <div key={tutorial.id} className="bg-white p-4 rounded-lg shadow-sm flex items-center justify-between">
-                    <div className="flex-1">
+                    <div
+                      className="flex-1 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
+                      onClick={() => setSelectedTutorial(tutorial)}
+                    >
                       <h3 className="font-semibold text-gray-900">{tutorial.title}</h3>
                       <p className="text-sm text-gray-600">
                         Oluşturan: {tutorial.creator?.username}
@@ -281,7 +292,7 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
             filteredTutorials.map(tutorial => {
               const likes = tutorial.likes?.length || 0
               const hasLiked = tutorial.likes?.some(l => l.user_id === currentUser?.id)
-              
+
               return (
                 <div
                   key={tutorial.id}
@@ -372,15 +383,13 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                 </div>
               </div>
 
-              <div className={`border rounded-lg p-4 mb-6 ${
-                type === 'team' 
-                  ? 'bg-green-50 border-green-200' 
+              <div className={`border rounded-lg p-4 mb-6 ${type === 'team'
+                  ? 'bg-green-50 border-green-200'
                   : 'bg-blue-50 border-blue-200'
-              }`}>
-                <p className={`text-sm ${
-                  type === 'team' ? 'text-green-800' : 'text-blue-800'
                 }`}>
-                  {type === 'team' 
+                <p className={`text-sm ${type === 'team' ? 'text-green-800' : 'text-blue-800'
+                  }`}>
+                  {type === 'team'
                     ? '✅ Takım eğitimleri oluşturulduktan hemen sonra yayınlanır!'
                     : 'ℹ️ Genel eğitimler admin onayından sonra yayınlanır.'}
                 </p>

@@ -31,13 +31,13 @@ export default function AIAssistantPage({ currentUser, onBack }) {
         }
       ])
     })
-    
+
     // Load saved model preference
     const savedModel = localStorage.getItem('selectedAIModel')
     if (savedModel && AI_MODELS[savedModel]) {
       setSelectedModel(savedModel)
     }
-    
+
     // Load conversation history
     if (currentUser) {
       loadConversations()
@@ -111,7 +111,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
 
   const deleteConversation = async (conversationId) => {
     if (!confirm('Bu konuşmayı silmek istediğinize emin misiniz?')) return
-    
+
     try {
       await aiConversationAPI.delete(conversationId)
       setConversations(conversations.filter(c => c.id !== conversationId))
@@ -170,7 +170,8 @@ export default function AIAssistantPage({ currentUser, onBack }) {
       // Get conversation history (last 10 messages for context)
       const history = messages.slice(-10)
 
-      const response = await aiService.chat(userMessage.content, history, selectedModel)
+      const response = await aiService.chat(userMessage.content, history, selectedModel, currentUser?.id)
+
 
       const aiMessage = {
         role: 'assistant',
@@ -249,7 +250,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                     <div className="p-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white">
                       <h3 className="font-bold">AI Model Seç</h3>
                       <p className="text-xs text-purple-100">
-                        {availableModels.length > 0 
+                        {availableModels.length > 0
                           ? `${availableModels.length} model mevcut`
                           : 'Modeller yükleniyor...'}
                       </p>
@@ -265,33 +266,32 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                           const model = AI_MODELS[modelId]
                           if (!model) return null
                           return (
-                        <button
-                          key={modelId}
-                          onClick={() => {
-                            setSelectedModel(modelId)
-                            setShowModelSelector(false)
-                          }}
-                          className={`w-full p-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100 ${
-                            selectedModel === modelId ? 'bg-purple-50' : ''
-                          }`}
-                        >
-                          <div className="flex items-start space-x-3">
-                            <span className="text-3xl">{model.icon}</span>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between">
-                                <h4 className="font-semibold text-gray-900">{model.name}</h4>
-                                {selectedModel === modelId && (
-                                  <span className="text-xs bg-purple-500 text-white px-2 py-1 rounded-full">Seçili</span>
-                                )}
+                            <button
+                              key={modelId}
+                              onClick={() => {
+                                setSelectedModel(modelId)
+                                setShowModelSelector(false)
+                              }}
+                              className={`w-full p-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100 ${selectedModel === modelId ? 'bg-purple-50' : ''
+                                }`}
+                            >
+                              <div className="flex items-start space-x-3">
+                                <span className="text-3xl">{model.icon}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between">
+                                    <h4 className="font-semibold text-gray-900">{model.name}</h4>
+                                    {selectedModel === modelId && (
+                                      <span className="text-xs bg-purple-500 text-white px-2 py-1 rounded-full">Seçili</span>
+                                    )}
+                                  </div>
+                                  <p className="text-sm text-gray-600 mt-1">{model.description}</p>
+                                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-500">
+                                    <span className="px-2 py-0.5 bg-gray-100 rounded">Temp: {model.temperature}</span>
+                                    <span className="px-2 py-0.5 bg-gray-100 rounded">Max: {model.maxTokens}</span>
+                                  </div>
+                                </div>
                               </div>
-                              <p className="text-sm text-gray-600 mt-1">{model.description}</p>
-                              <div className="flex items-center gap-2 mt-2 text-xs text-gray-500">
-                                <span className="px-2 py-0.5 bg-gray-100 rounded">Temp: {model.temperature}</span>
-                                <span className="px-2 py-0.5 bg-gray-100 rounded">Max: {model.maxTokens}</span>
-                              </div>
-                            </div>
-                          </div>
-                        </button>
+                            </button>
                           )
                         })
                       )}
@@ -353,17 +353,15 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                   key={index}
                   className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
-                  <div className={`flex items-start space-x-3 max-w-3xl ${
-                    message.role === 'user' ? 'flex-row-reverse space-x-reverse' : ''
-                  }`}>
+                  <div className={`flex items-start space-x-3 max-w-3xl ${message.role === 'user' ? 'flex-row-reverse space-x-reverse' : ''
+                    }`}>
                     {/* Avatar */}
-                    <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
-                      message.role === 'user'
+                    <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${message.role === 'user'
                         ? 'bg-gradient-to-br from-blue-500 to-purple-600'
                         : message.isError
-                        ? 'bg-red-500'
-                        : 'bg-gradient-to-br from-purple-500 to-indigo-600'
-                    }`}>
+                          ? 'bg-red-500'
+                          : 'bg-gradient-to-br from-purple-500 to-indigo-600'
+                      }`}>
                       {message.role === 'user' ? (
                         <User className="w-5 h-5 text-white" />
                       ) : (
@@ -372,20 +370,18 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                     </div>
 
                     {/* Message Bubble */}
-                    <div className={`rounded-2xl px-4 py-3 ${
-                      message.role === 'user'
+                    <div className={`rounded-2xl px-4 py-3 ${message.role === 'user'
                         ? 'bg-gradient-to-br from-blue-500 to-purple-600 text-white'
                         : message.isError
-                        ? 'bg-red-50 border border-red-200 text-red-900'
-                        : 'bg-gray-100 text-gray-900'
-                    }`}>
-                      <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
-                      <p className={`text-xs mt-2 ${
-                        message.role === 'user' ? 'text-blue-100' : 'text-gray-500'
+                          ? 'bg-red-50 border border-red-200 text-red-900'
+                          : 'bg-gray-100 text-gray-900'
                       }`}>
-                        {message.timestamp.toLocaleTimeString('tr-TR', { 
-                          hour: '2-digit', 
-                          minute: '2-digit' 
+                      <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
+                      <p className={`text-xs mt-2 ${message.role === 'user' ? 'text-blue-100' : 'text-gray-500'
+                        }`}>
+                        {message.timestamp.toLocaleTimeString('tr-TR', {
+                          hour: '2-digit',
+                          minute: '2-digit'
                         })}
                       </p>
                     </div>
@@ -444,7 +440,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
       {/* Conversation History Sidebar */}
       {showHistory && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-end" onClick={() => setShowHistory(false)}>
-          <div 
+          <div
             className="bg-white w-full max-w-md h-full shadow-2xl overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
@@ -477,14 +473,13 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                 conversations.map(conv => (
                   <div
                     key={conv.id}
-                    className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${
-                      currentConversation?.id === conv.id
+                    className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${currentConversation?.id === conv.id
                         ? 'border-purple-500 bg-purple-50'
                         : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div 
+                      <div
                         className="flex-1 min-w-0"
                         onClick={() => loadConversation(conv)}
                       >

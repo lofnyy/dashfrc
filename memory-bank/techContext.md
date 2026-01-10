@@ -101,6 +101,7 @@ npm run dev
 # Required
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
+VITE_RESEND_API_KEY=re_123... (for emails)
 
 # Optional (for AI features)
 # Ollama runs on localhost:11434 by default
@@ -284,6 +285,9 @@ src/
 ├── TeamLandingPageEditor.jsx  # Landing page editor
 ├── TeamSettingsPage.jsx       # Team settings
 ├── RichTextEditor.jsx         # Markdown editor
+├── Games/                     # Mini-games components
+│   ├── FRCTrivia.jsx          # Trivia game
+│   └── ReactionTime.jsx       # Reflex game
 ├── api.js                     # API functions
 ├── supabase.js                # Supabase client
 ├── aiService.js               # AI integration

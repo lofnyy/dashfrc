@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Users, Calendar, CheckSquare, Plus, ArrowLeft, Trash2, Crown, X, MessageSquare, Heart, Send, BookOpen, UserCheck, UserX, Bell, UserMinus, Edit, Settings, Kanban } from 'lucide-react'
 import { taskAPI, postAPI, teamAPI, teamLandingPageAPI } from './api'
 import TutorialsPage from './TutorialsPage'
@@ -26,6 +26,17 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
   const [joinRequests, setJoinRequests] = useState([])
   const [newPostContent, setNewPostContent] = useState('')
   const [loading, setLoading] = useState(false)
+  const messagesEndRef = useRef(null)
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+  }
+
+  useEffect(() => {
+    if (showSocialFeed) {
+      scrollToBottom()
+    }
+  }, [posts, showSocialFeed])
 
   // Last read time for chat notifications
   const [lastReadTime, setLastReadTime] = useState(() => {
@@ -205,7 +216,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
         currentUser.id
       )
 
-      setPosts([newPost, ...posts])
+      setPosts([...posts, newPost])
       setNewPostContent('')
     } catch (error) {
       alert(error.message)
@@ -603,70 +614,109 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                         </div>
                       </div>
                     ) : (
-                      posts.map(post => {
-                        const author = getUserById(post.createdBy)
-                        const isOwnMessage = post.createdBy === currentUser.id
-                        const timeAgo = new Date(post.createdAt).toLocaleTimeString('tr-TR', {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })
+                      <>
+                        {posts.map((post, index) => {
+                          const author = getUserById(post.createdBy)
+                          const isOwnMessage = post.createdBy === currentUser.id
+                          const postDate = new Date(post.createdAt)
+                          const timeAgo = postDate.toLocaleTimeString('tr-TR', {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })
 
-                        return (
-                          <div
-                            key={post.id}
-                            className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}
-                          >
-                            {!isOwnMessage && (
-                              <div className="flex items-start space-x-2 max-w-[70%]">
-                                {/* Avatar */}
-                                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-                                  {author?.username.charAt(0).toUpperCase()}
+                          // Date separator logic
+                          let showDateSeparator = false
+                          let dateLabel = ''
+
+                          if (index === 0) {
+                            showDateSeparator = true
+                          } else {
+                            const prevPostDate = new Date(posts[index - 1].createdAt)
+                            if (prevPostDate.toDateString() !== postDate.toDateString()) {
+                              showDateSeparator = true
+                            }
+                          }
+
+                          if (showDateSeparator) {
+                            const today = new Date()
+                            const yesterday = new Date(today)
+                            yesterday.setDate(yesterday.getDate() - 1)
+
+                            if (postDate.toDateString() === today.toDateString()) {
+                              dateLabel = 'Bugün'
+                            } else if (postDate.toDateString() === yesterday.toDateString()) {
+                              dateLabel = 'Dün'
+                            } else {
+                              dateLabel = postDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+                            }
+                          }
+
+                          return (
+                            <div key={post.id}>
+                              {showDateSeparator && (
+                                <div className="flex justify-center my-4">
+                                  <span className="bg-gray-200 text-gray-600 text-xs px-3 py-1 rounded-full font-medium shadow-sm">
+                                    {dateLabel}
+                                  </span>
                                 </div>
+                              )}
+                              <div
+                                className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'} mb-3`}
+                              >
+                                {!isOwnMessage && (
+                                  <div className="flex items-start space-x-2 max-w-[70%]">
+                                    {/* Avatar */}
+                                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                                      {author?.username.charAt(0).toUpperCase()}
+                                    </div>
 
-                                {/* Message Bubble */}
-                                <div>
-                                  <p className="text-xs font-semibold text-gray-700 mb-1">
-                                    {author?.username}
-                                  </p>
-                                  <div className="bg-white rounded-lg rounded-tl-none px-4 py-2 shadow-sm">
-                                    <p className="text-sm text-gray-900 whitespace-pre-wrap break-words">{post.content}</p>
-                                    <div className="flex items-center justify-between mt-1">
-                                      <span className="text-xs text-gray-500">{timeAgo}</span>
-                                      {post.createdBy === currentUser.id && (
+                                    {/* Message Bubble */}
+                                    <div>
+                                      <p className="text-xs font-semibold text-gray-700 mb-1">
+                                        {author?.username}
+                                      </p>
+                                      <div className="bg-white rounded-lg rounded-tl-none px-4 py-2 shadow-sm">
+                                        <p className="text-sm text-gray-900 whitespace-pre-wrap break-words">{post.content}</p>
+                                        <div className="flex items-center justify-between mt-1">
+                                          <span className="text-xs text-gray-500">{timeAgo}</span>
+                                          {post.createdBy === currentUser.id && (
+                                            <button
+                                              onClick={() => handleDeletePost(post.id)}
+                                              className="ml-2 text-red-500 hover:text-red-700"
+                                              title="Sil"
+                                            >
+                                              <X className="w-3 h-3" />
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {isOwnMessage && (
+                                  <div className="max-w-[70%]">
+                                    <div className="bg-blue-500 text-white rounded-lg rounded-tr-none px-4 py-2 shadow-sm">
+                                      <p className="text-sm whitespace-pre-wrap break-words">{post.content}</p>
+                                      <div className="flex items-center justify-between mt-1">
+                                        <span className="text-xs opacity-75">{timeAgo}</span>
                                         <button
                                           onClick={() => handleDeletePost(post.id)}
-                                          className="ml-2 text-red-500 hover:text-red-700"
+                                          className="ml-2 text-white hover:text-red-200"
                                           title="Sil"
                                         >
                                           <X className="w-3 h-3" />
                                         </button>
-                                      )}
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
+                                )}
                               </div>
-                            )}
-
-                            {isOwnMessage && (
-                              <div className="max-w-[70%]">
-                                <div className="bg-blue-500 text-white rounded-lg rounded-tr-none px-4 py-2 shadow-sm">
-                                  <p className="text-sm whitespace-pre-wrap break-words">{post.content}</p>
-                                  <div className="flex items-center justify-between mt-1">
-                                    <span className="text-xs opacity-75">{timeAgo}</span>
-                                    <button
-                                      onClick={() => handleDeletePost(post.id)}
-                                      className="ml-2 text-white hover:text-red-200"
-                                      title="Sil"
-                                    >
-                                      <X className="w-3 h-3" />
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )
-                      })
+                            </div>
+                          )
+                        })}
+                        <div ref={messagesEndRef} />
+                      </>
                     )}
                   </div>
 

@@ -60,6 +60,11 @@
 - ✅ Database schema with 7 SQL files
 - ✅ Admin user system
 
+### Games
+- ✅ FRC Trivia game
+- ✅ Reaction Time game
+- ✅ Games navigation section
+
 ### Deployment
 - ✅ Netlify configuration
 - ✅ Environment variable setup
@@ -79,8 +84,8 @@
 - [ ] Real-time updates (Supabase realtime)
 - [ ] File upload system (Supabase Storage)
 - [ ] Notification system
-- [ ] Email verification
-- [ ] Password reset
+- [ ] Email verification (Implemented but Disabled)
+- [ ] Password reset (Implemented but Disabled)
 - [ ] Advanced search
 - [ ] Analytics dashboard
 
@@ -202,6 +207,10 @@
 - Social feed
 - Like system
 - User profiles
+
+### v0.28.2
+- Games Section (Trivia, Reaction Time)
+- [DISABLED] Password Reset with Resend (Temporarily shelved)
 
 ## Next Milestones
 

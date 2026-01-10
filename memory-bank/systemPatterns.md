@@ -82,8 +82,11 @@ App.jsx (Main container)
 ├── AIAssistantPage.jsx (AI chat)
 ├── TaskManagementBoard.jsx (Kanban board)
 ├── TeamLandingPageEditor.jsx (Landing page)
-├── TeamSettingsPage.jsx (Team settings)
-└── RichTextEditor.jsx (Reusable editor)
+├── TeamSettingsPage.jsx       (Team settings)
+├── RichTextEditor.jsx         (Reusable editor)
+└── Games/                     (Mini-games)
+    ├── FRCTrivia.jsx          (Trivia game)
+    └── ReactionTime.jsx       (Reflex game)
 ```
 
 ## Design Patterns in Use

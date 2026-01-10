@@ -676,7 +676,7 @@ export const postAPI = {
       .from('posts')
       .select('*')
       .eq('team_id', teamId)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: true })
 
     if (error) throw new Error(error.message)
 
@@ -1032,6 +1032,7 @@ export const tutorialAPI = {
 
   // Delete tutorial
   delete: async (tutorialId, userId) => {
+    // Check if user is creator or admin
     const { data: tutorial } = await supabase
       .from('tutorials')
       .select('created_by')
@@ -1040,8 +1041,14 @@ export const tutorialAPI = {
 
     if (!tutorial) throw new Error('Eğitim bulunamadı')
 
-    if (tutorial.created_by !== userId) {
-      throw new Error('Sadece kendi eğitimlerinizi silebilirsiniz')
+    const { data: isAdmin } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', userId)
+      .single()
+
+    if (tutorial.created_by !== userId && !isAdmin) {
+      throw new Error('Bu eğitimi silme yetkiniz yok')
     }
 
     const { error } = await supabase
@@ -1051,6 +1058,66 @@ export const tutorialAPI = {
 
     if (error) throw new Error(error.message)
     return { message: 'Eğitim silindi' }
+  },
+
+  // Report tutorial
+  report: async (tutorialId, reporterId, reason, details = '') => {
+    const { data, error } = await supabase
+      .from('tutorial_reports')
+      .insert([{
+        tutorial_id: tutorialId,
+        reporter_id: reporterId,
+        reason,
+        details,
+        status: 'pending'
+      }])
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  // Get reports (Admin only)
+  getReports: async (adminId) => {
+    const { data: isAdmin } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', adminId)
+      .single()
+
+    if (!isAdmin) throw new Error('Yetkiniz yok')
+
+    const { data, error } = await supabase
+      .from('tutorial_reports')
+      .select(`
+        *,
+        tutorial:tutorial_id(id, title, status),
+        reporter:reporter_id(id, username)
+      `)
+      .order('created_at', { ascending: false })
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  // Update report status
+  updateReportStatus: async (reportId, adminId, status) => {
+    const { data: isAdmin } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', adminId)
+      .single()
+
+    if (!isAdmin) throw new Error('Yetkiniz yok')
+
+    const { error } = await supabase
+      .from('tutorial_reports')
+      .update({ status })
+      .eq('id', reportId)
+
+    if (error) throw new Error(error.message)
+    return { message: 'Rapor güncellendi' }
   },
 
   // Update tutorial content
@@ -1320,7 +1387,7 @@ export const taskManagementAPI = {
     return data || []
   },
 
-  createColumn: async (teamId, title, color) => {
+  createColumn: async (teamId, title, color, x = 0, y = 0) => {
     // Get max position
     const { data: columns } = await supabase
       .from('task_columns')
@@ -1333,7 +1400,7 @@ export const taskManagementAPI = {
 
     const { data, error } = await supabase
       .from('task_columns')
-      .insert([{ team_id: teamId, title, color, position }])
+      .insert([{ team_id: teamId, title, color, position, x, y }])
       .select()
       .single()
 
@@ -1476,7 +1543,119 @@ export const taskManagementAPI = {
       .eq('card_id', cardId)
       .eq('label_id', labelId)
 
-    if (error) throw new Error(error.message)
-    return { message: 'Etiket kaldırıldı' }
   }
 }
+
+// AI Token Usage API
+export const aiTokenAPI = {
+  // Record token usage for a user
+  recordUsage: async (userId, model, promptTokens, completionTokens, totalTokens) => {
+    const { data, error } = await supabase
+      .from('ai_token_usage')
+      .insert([{
+        user_id: userId,
+        model: model,
+        prompt_tokens: promptTokens,
+        completion_tokens: completionTokens,
+        total_tokens: totalTokens
+      }])
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  // Check user's quota status
+  checkQuota: async (userId) => {
+    const { data, error } = await supabase
+      .rpc('check_user_token_quota', { p_user_id: userId })
+
+    if (error) throw new Error(error.message)
+
+    if (!data || data.length === 0) {
+      // User has no usage yet, return default quota
+      return {
+        has_quota: true,
+        tokens_used: 0,
+        quota_limit: 1000,
+        tokens_remaining: 1000
+      }
+    }
+
+    return data[0]
+  },
+
+  // Get user's usage history
+  getUsageHistory: async (userId, limit = 50) => {
+    const { data, error } = await supabase
+      .from('ai_token_usage')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(limit)
+
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+
+  // Get user's current quota info
+  getQuotaInfo: async (userId) => {
+    const { data, error } = await supabase
+      .from('user_token_quota')
+      .select('*')
+      .eq('user_id', userId)
+      .single()
+
+    if (error && error.code !== 'PGRST116') {
+      throw new Error(error.message)
+    }
+
+    if (!data) {
+      // User has no quota record yet, return defaults
+      return {
+        user_id: userId,
+        total_tokens_used: 0,
+        quota_limit: 1000,
+        last_reset_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
+    }
+
+    return data
+  },
+
+  // Set unlimited quota for admin users
+  setUnlimitedQuota: async (userId) => {
+    const { data, error } = await supabase
+      .from('user_token_quota')
+      .upsert({
+        user_id: userId,
+        quota_limit: 999999999,
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  // Reset user quota (admin function)
+  resetQuota: async (userId) => {
+    const { data, error } = await supabase
+      .from('user_token_quota')
+      .update({
+        total_tokens_used: 0,
+        last_reset_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('user_id', userId)
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  }
+}
+
