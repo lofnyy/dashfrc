@@ -206,29 +206,26 @@ export default function AIAssistantPage({ currentUser, onBack }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50">
       {/* Header */}
-      <header className="bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600 text-white shadow-lg sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <header className="bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600 text-white shadow-lg sticky top-0 z-40">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
               <button
                 onClick={onBack}
-                className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+                className="p-1.5 sm:p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
                 title={t(lang, 'common.back')}
               >
-                <ArrowLeft className="w-6 h-6" />
+                <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
-              <div className="flex items-center space-x-3">
-                <div className="p-3 bg-white bg-opacity-20 rounded-xl">
-                  <Bot className="w-8 h-8" />
+              <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+                <div className="p-1.5 sm:p-3 bg-white/20 rounded-lg sm:rounded-xl flex-shrink-0">
+                  <Bot className="w-5 h-5 sm:w-8 sm:h-8" />
                 </div>
-                <div>
-                  <h1 className="text-2xl font-bold flex items-center gap-2">
-                    {t(lang, 'aiAssistant.title')}
-                    <Sparkles className="w-5 h-5 text-yellow-300" />
+                <div className="min-w-0">
+                  <h1 className="text-base sm:text-2xl font-bold flex items-center gap-1 sm:gap-2 truncate">
+                    <span className="truncate">{t(lang, 'aiAssistant.title')}</span>
+                    <Sparkles className="w-3 h-3 sm:w-5 sm:h-5 text-yellow-300 flex-shrink-0" />
                   </h1>
-                  <p className="text-sm text-blue-100">
-                    {t(lang, 'aiAssistant.subtitle')}
-                  </p>
                 </div>
               </div>
             </div>
@@ -357,10 +354,10 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                     }`}>
                     {/* Avatar */}
                     <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${message.role === 'user'
-                        ? 'bg-gradient-to-br from-blue-500 to-purple-600'
-                        : message.isError
-                          ? 'bg-red-500'
-                          : 'bg-gradient-to-br from-purple-500 to-indigo-600'
+                      ? 'bg-gradient-to-br from-blue-500 to-purple-600'
+                      : message.isError
+                        ? 'bg-red-500'
+                        : 'bg-gradient-to-br from-purple-500 to-indigo-600'
                       }`}>
                       {message.role === 'user' ? (
                         <User className="w-5 h-5 text-white" />
@@ -371,10 +368,10 @@ export default function AIAssistantPage({ currentUser, onBack }) {
 
                     {/* Message Bubble */}
                     <div className={`rounded-2xl px-4 py-3 ${message.role === 'user'
-                        ? 'bg-gradient-to-br from-blue-500 to-purple-600 text-white'
-                        : message.isError
-                          ? 'bg-red-50 border border-red-200 text-red-900'
-                          : 'bg-gray-100 text-gray-900'
+                      ? 'bg-gradient-to-br from-blue-500 to-purple-600 text-white'
+                      : message.isError
+                        ? 'bg-red-50 border border-red-200 text-red-900'
+                        : 'bg-gray-100 text-gray-900'
                       }`}>
                       <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
                       <p className={`text-xs mt-2 ${message.role === 'user' ? 'text-blue-100' : 'text-gray-500'
@@ -474,8 +471,8 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                   <div
                     key={conv.id}
                     className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${currentConversation?.id === conv.id
-                        ? 'border-purple-500 bg-purple-50'
-                        : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50'
+                      ? 'border-purple-500 bg-purple-50'
+                      : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50'
                       }`}
                   >
                     <div className="flex items-start justify-between gap-3">

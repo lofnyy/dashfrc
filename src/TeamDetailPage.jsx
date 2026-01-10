@@ -428,130 +428,118 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
       <header className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg z-20 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex flex-col space-y-4">
-            {/* Top Row: Back, Title, Stats */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-3 sm:space-x-4">
                 <button
                   onClick={onBack}
                   className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
                   title="Ana Sayfaya Dön"
                 >
-                  <ArrowLeft className="w-6 h-6" />
+                  <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-medium text-blue-100">DashFRC</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1 sm:gap-2 mb-0.5 sm:mb-1">
+                    <span className="text-[10px] sm:text-xs font-medium text-blue-100 opacity-80 uppercase tracking-wider">DashFRC</span>
                     <span className="text-blue-200">/</span>
-                    <span className="text-sm text-blue-100">Takım Detay</span>
+                    <span className="text-[10px] sm:text-xs text-blue-100 opacity-80 uppercase tracking-wider">Takım Detay</span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-bold">{team.name}</h1>
-                    <span className="px-3 py-1 bg-white bg-opacity-20 text-sm font-bold rounded-full">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <h1 className="text-lg sm:text-2xl font-bold truncate">{team.name}</h1>
+                    <span className="px-2 py-0.5 sm:px-3 sm:py-1 bg-white bg-opacity-20 text-[10px] sm:text-sm font-bold rounded-full border border-white/10">
                       #{team.number}
                     </span>
                     {isTeamOwner && (
-                      <span className="inline-flex items-center px-2 py-1 bg-yellow-400 text-yellow-900 text-xs font-bold rounded-full">
-                        <Crown className="w-3 h-3 mr-1" />
-                        Kurucu
+                      <span className="inline-flex items-center px-1.5 py-0.5 bg-yellow-400 text-yellow-900 text-[9px] sm:text-xs font-bold rounded-full">
+                        <Crown className="w-2.5 h-2.5 mr-1" />
+                        <span className="hidden xs:inline">Kurucu</span>
                       </span>
                     )}
                   </div>
                 </div>
               </div>
-              <div className="flex items-center space-x-6">
-                <div className="text-right hidden sm:block">
-                  <p className="text-sm text-blue-100">Üye Sayısı</p>
-                  <p className="text-xl font-bold">{team.members.length}</p>
+              <div className="flex items-center space-x-3 sm:space-x-6">
+                <div className="text-right hidden xs:block">
+                  <p className="text-[10px] sm:text-sm text-blue-100 opacity-80 uppercase">Üyeler</p>
+                  <p className="text-sm sm:text-xl font-bold font-mono">{team.members.length}</p>
                 </div>
                 <div className="text-right hidden sm:block">
-                  <p className="text-sm text-blue-100">Görev Sayısı</p>
-                  <p className="text-xl font-bold">{teamTasks.length}</p>
+                  <p className="text-xs sm:text-sm text-blue-100">Görev Sayısı</p>
+                  <p className="text-sm sm:text-xl font-bold">{teamTasks.length}</p>
                 </div>
               </div>
             </div>
 
-            {/* Bottom Row: Navigation Buttons */}
+            {/* Bottom Row: Navigation Buttons (Scrollable on mobile) */}
             {isMember && (
-              <div className="flex justify-center space-x-2 sm:space-x-4 overflow-x-auto pb-2 sm:pb-0">
+              <div className="flex justify-between sm:justify-center items-center gap-1 sm:gap-4 overflow-x-auto no-scrollbar pb-1 sm:pb-0 px-1">
                 <button
                   onClick={() => {
                     setShowSocialFeed(false)
                     setShowTaskBoard(false)
                   }}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap ${!showSocialFeed && !showTaskBoard
-                    ? 'bg-white text-blue-600 shadow-lg'
+                  className={`flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap ${!showSocialFeed && !showTaskBoard
+                    ? 'bg-white text-blue-600 shadow-lg scale-105 border-b-2 border-blue-600'
                     : 'bg-white/10 text-white hover:bg-white/20'
                     }`}
                 >
-                  <div className="flex items-center space-x-2">
-                    <Users className="w-5 h-5" />
-                    <span>Takım & Görevler</span>
-                  </div>
+                  <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden xs:inline">Takım</span>
+                  <span className="xs:hidden">Takım</span>
                 </button>
                 <button
                   onClick={() => {
                     setShowTaskBoard(true)
                     setShowSocialFeed(false)
                   }}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap ${showTaskBoard
-                    ? 'bg-white text-purple-600 shadow-lg'
+                  className={`flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap ${showTaskBoard
+                    ? 'bg-white text-purple-600 shadow-lg scale-105 border-b-2 border-purple-600'
                     : 'bg-white/10 text-white hover:bg-white/20'
                     }`}
                 >
-                  <div className="flex items-center space-x-2">
-                    <Kanban className="w-5 h-5" />
-                    <span>Görev Panosu</span>
-                  </div>
+                  <Kanban className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden xs:inline">Pano</span>
+                  <span className="xs:hidden">Pano</span>
                 </button>
                 <button
                   onClick={() => {
                     setShowSocialFeed(true)
                     setShowTaskBoard(false)
                   }}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap ${showSocialFeed
-                    ? 'bg-white text-blue-600 shadow-lg'
+                  className={`flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap relative ${showSocialFeed
+                    ? 'bg-white text-blue-600 shadow-lg scale-105 border-b-2 border-blue-600'
                     : 'bg-white/10 text-white hover:bg-white/20'
                     }`}
                 >
-                  <div className="flex items-center space-x-2">
-                    <MessageSquare className="w-5 h-5" />
-                    <span>Takım Sohbeti</span>
-                    {unreadCount > 0 && (
-                      <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                        {unreadCount}
-                      </span>
-                    )}
-                  </div>
+                  <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden xs:inline">Sohbet</span>
+                  <span className="xs:hidden">Sohbet</span>
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-red-500 text-white text-[9px] font-black rounded-full shadow-md animate-pulse">
+                      {unreadCount}
+                    </span>
+                  )}
                 </button>
                 <button
                   onClick={() => setShowTutorials(true)}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all shadow-lg whitespace-nowrap ${showTaskBoard
-                    ? 'bg-white/10 text-white hover:bg-white/20'
-                    : 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700'
-                    }`}
+                  className="flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap bg-emerald-500/80 text-white hover:bg-emerald-600 border-b-2 border-emerald-700/50"
                 >
-                  <div className="flex items-center space-x-2">
-                    <BookOpen className="w-5 h-5" />
-                    <span>Takım Eğitimleri</span>
-                  </div>
+                  <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden xs:inline">Eğitim</span>
+                  <span className="xs:hidden">Eğitim</span>
                 </button>
                 {isTeamOwner && (
                   <button
                     onClick={() => setShowSettings(true)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-all shadow-lg relative whitespace-nowrap ${showTaskBoard
-                      ? 'bg-white/10 text-white hover:bg-white/20'
-                      : 'bg-gradient-to-r from-gray-700 to-gray-900 text-white hover:from-gray-800 hover:to-black'
-                      }`}
+                    className="flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap bg-gray-800 text-white hover:bg-black relative border-b-2 border-black/50"
                   >
-                    <div className="flex items-center space-x-2">
-                      <Settings className="w-5 h-5" />
-                      <span>Takım Yönetimi</span>
-                      {joinRequests.length > 0 && (
-                        <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
-                          {joinRequests.length}
-                        </span>
-                      )}
-                    </div>
+                    <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span className="hidden xs:inline">Yönet</span>
+                    <span className="xs:hidden">Yönet</span>
+                    {joinRequests.length > 0 && (
+                      <span className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-red-500 text-white text-[9px] font-black rounded-full shadow-md">
+                        {joinRequests.length}
+                      </span>
+                    )}
                   </button>
                 )}
               </div>

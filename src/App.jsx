@@ -421,73 +421,70 @@ function App() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2 sm:space-x-3">
-              <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-1.5 sm:p-2 rounded-lg">
+              <div
+                className="bg-gradient-to-br from-blue-500 to-purple-600 p-1.5 sm:p-2 rounded-lg cursor-pointer"
+                onClick={() => setViewMode('home')}
+              >
                 <Users className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
-              <div>
-                <h1 className="text-lg sm:text-2xl font-bold text-gray-900">DashFRC</h1>
+              <div className="cursor-pointer" onClick={() => setViewMode('home')}>
+                <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight">DashFRC</h1>
                 <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">FRC Takım Yönetim Platformu</p>
               </div>
             </div>
 
-            <div className="flex items-center space-x-1 sm:space-x-4">
-              {/* Mobile: Icon only, Desktop: Icon + Text */}
-              <button
-                onClick={() => setViewMode('ai-assistant')}
-                className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
-                title="AI Asistanı"
-              >
-                <Bot className="w-4 h-4" />
-                <span className="hidden sm:inline">AI Asistanı</span>
-              </button>
-              <button
-                onClick={() => setViewMode('games')}
-                className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
-                title="Oyunlar"
-              >
-                <Gamepad2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Oyunlar</span>
-              </button>
-              <button
-                onClick={() => setViewMode('tutorials')}
-                className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium"
-                title="Eğitimler"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span className="hidden sm:inline">Eğitimler</span>
-              </button>
+            <div className="flex items-center space-x-2 sm:space-x-4">
+              {/* Desktop Only Navigation */}
+              <nav className="hidden md:flex items-center space-x-3">
+                <button
+                  onClick={() => setViewMode('ai-assistant')}
+                  className="flex items-center space-x-2 px-3 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-lg transition-all font-medium"
+                >
+                  <Bot className="w-4 h-4" />
+                  <span>AI Asistanı</span>
+                </button>
+                <button
+                  onClick={() => setViewMode('games')}
+                  className="flex items-center space-x-2 px-3 py-2 bg-pink-50 text-pink-700 hover:bg-pink-100 rounded-lg transition-all font-medium"
+                >
+                  <Gamepad2 className="w-4 h-4" />
+                  <span>Oyunlar</span>
+                </button>
+                <button
+                  onClick={() => setViewMode('tutorials')}
+                  className="flex items-center space-x-2 px-3 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg transition-all font-medium"
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span>Eğitimler</span>
+                </button>
+              </nav>
 
               {currentUser ? (
                 <button
                   onClick={() => setViewMode('profile')}
-                  className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium text-sm"
-                  title="Profilim"
+                  className="flex items-center space-x-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-sm hover:shadow-md font-medium text-xs sm:text-sm"
                 >
                   <User className="w-4 h-4" />
                   <span>{currentUser.username}</span>
                 </button>
               ) : (
-                <>
+                <div className="flex items-center space-x-2">
                   <button
                     onClick={() => setShowLoginModal(true)}
-                    className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg transition-all shadow-sm hover:shadow text-xs sm:text-sm"
-                    title="Giriş Yap"
+                    className="px-3 sm:px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-all font-medium text-xs sm:text-sm"
                   >
-                    <LogIn className="w-4 h-4" />
-                    <span className="hidden sm:inline">Giriş Yap</span>
+                    Giriş
                   </button>
                   <button
                     onClick={() => setShowRegisterModal(true)}
-                    className="flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium text-xs sm:text-sm"
-                    title="Kayıt Ol"
+                    className="px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all shadow-sm hover:shadow-md font-medium text-xs sm:text-sm"
                   >
-                    <UserPlus className="w-4 h-4" />
-                    <span className="hidden sm:inline">Kayıt Ol</span>
+                    Kayıt
                   </button>
-                </>
+                </div>
               )}
             </div>
           </div>
@@ -780,6 +777,47 @@ function App() {
           })()}
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-2 flex justify-between items-center z-50 transition-transform duration-300 pb-safe shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
+        <button
+          onClick={() => setViewMode('home')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'home' ? 'text-blue-600 bg-blue-50' : 'text-gray-500'}`}
+        >
+          <Home className="w-6 h-6" />
+          <span className="text-[10px] mt-1 font-medium">Ana Sayfa</span>
+        </button>
+        <button
+          onClick={() => setViewMode('tutorials')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'tutorials' ? 'text-green-600 bg-green-50' : 'text-gray-500'}`}
+        >
+          <BookOpen className="w-6 h-6" />
+          <span className="text-[10px] mt-1 font-medium">Eğitimler</span>
+        </button>
+        <button
+          onClick={() => setViewMode('ai-assistant')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'ai-assistant' ? 'text-purple-600 bg-purple-50' : 'text-gray-500'}`}
+        >
+          <Bot className="w-6 h-6" />
+          <span className="text-[10px] mt-1 font-medium">AI Asistan</span>
+        </button>
+        <button
+          onClick={() => setViewMode('games')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'games' ? 'text-pink-600 bg-pink-50' : 'text-gray-500'}`}
+        >
+          <Gamepad2 className="w-6 h-6" />
+          <span className="text-[10px] mt-1 font-medium">Oyunlar</span>
+        </button>
+        <button
+          onClick={() => setViewMode('profile')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'profile' ? 'text-indigo-600 bg-indigo-50' : 'text-gray-500'}`}
+        >
+          <User className="w-6 h-6" />
+          <span className="text-[10px] mt-1 font-medium">Profil</span>
+        </button>
+      </nav>
+
+      <div className="h-16 md:hidden"></div> {/* Spacer for bottom nav */}
 
       {/* Register Modal */}
       {showRegisterModal && (

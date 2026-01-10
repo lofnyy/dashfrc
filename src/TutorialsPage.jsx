@@ -153,35 +153,36 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <header className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
               <button
                 onClick={onBack}
-                className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+                className="p-1.5 sm:p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
               >
-                <ArrowLeft className="w-6 h-6" />
+                <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
-              <div>
-                <h1 className="text-3xl font-bold flex items-center space-x-3">
-                  <BookOpen className="w-8 h-8" />
-                  <span>{type === 'general' ? 'Genel Eğitimler' : 'Takım Eğitimleri'}</span>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-3xl font-bold flex items-center space-x-2 sm:space-x-3 truncate">
+                  <BookOpen className="w-5 h-5 sm:w-8 sm:h-8 flex-shrink-0" />
+                  <span className="truncate">{type === 'general' ? 'Genel Eğitimler' : 'Takım Eğitimleri'}</span>
                 </h1>
-                <p className="text-blue-100 mt-1">
+                <p className="text-blue-100 text-[10px] sm:text-sm mt-0.5 sm:mt-1 truncate opacity-90">
                   {type === 'general'
-                    ? 'Tüm FRC topluluğu için eğitim içerikleri'
-                    : 'Takımınıza özel eğitim materyalleri'}
+                    ? 'FRC topluluğu için içerikler'
+                    : 'Takımınıza özel materyaller'}
                 </p>
               </div>
             </div>
             {currentUser && (
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="flex items-center space-x-2 px-6 py-3 bg-white text-blue-600 rounded-lg hover:bg-blue-50 transition-colors font-medium shadow-lg"
+                className="flex items-center space-x-1 sm:space-x-2 px-3 py-1.5 sm:px-6 sm:py-3 bg-white text-blue-600 rounded-lg hover:bg-blue-50 transition-colors font-bold text-xs sm:text-base shadow-lg flex-shrink-0"
               >
-                <Plus className="w-5 h-5" />
-                <span>Yeni Eğitim Ekle</span>
+                <Plus className="w-3 h-3 sm:w-5 sm:h-5" />
+                <span className="hidden xs:inline">Yeni Ekle</span>
+                <span className="xs:hidden">Ekle</span>
               </button>
             )}
           </div>
@@ -384,8 +385,8 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
               </div>
 
               <div className={`border rounded-lg p-4 mb-6 ${type === 'team'
-                  ? 'bg-green-50 border-green-200'
-                  : 'bg-blue-50 border-blue-200'
+                ? 'bg-green-50 border-green-200'
+                : 'bg-blue-50 border-blue-200'
                 }`}>
                 <p className={`text-sm ${type === 'team' ? 'text-green-800' : 'text-blue-800'
                   }`}>
