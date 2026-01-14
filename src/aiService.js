@@ -1,25 +1,29 @@
 // AI Service with Multiple Model Support
 
+let BASE_AI_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate'
+const DEFAULT_MODEL = import.meta.env.VITE_AI_MODEL_NAME || 'llama3.1:latest'
+const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || ''
+
+// Ensure URL has /api/generate if it's an Ollama provider
+if (!BASE_AI_URL.includes('/api/')) {
+  BASE_AI_URL = BASE_AI_URL.endsWith('/') ? `${BASE_AI_URL}api/generate` : `${BASE_AI_URL}/api/generate`
+}
+
+let AI_API_URL = BASE_AI_URL
+
 // Available AI Models
 export const AI_MODELS = {
-  // Ollama Models (Local/Cloudflare)
   'llama3.1:latest': {
     name: 'Llama 3.1 (8B)',
     provider: 'ollama',
     description: 'Meta\'nin güçlü açık kaynak modeli',
     icon: '🦙',
-    apiUrl: import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate',
+    apiUrl: AI_API_URL,
     temperature: 0.7,
     maxTokens: 2000
   }
 }
 
-let AI_API_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:11434/api/generate'
-const DEFAULT_MODEL = import.meta.env.VITE_AI_MODEL_NAME || 'llama3.1:latest'
-const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || '' // Optional: for secured endpoints
-
-// Cloudflare Tunnel already supports CORS, no proxy needed
-// Only use proxy for ngrok URLs
 const isNgrokUrl = AI_API_URL.includes('ngrok')
 const isLocalhost = AI_API_URL.includes('localhost') || AI_API_URL.includes('127.0.0.1')
 
@@ -28,7 +32,7 @@ if (isNgrokUrl && !isLocalhost) {
   console.log('Using CORS proxy for ngrok:', AI_API_URL)
   AI_API_URL = `https://corsproxy.io/?${encodeURIComponent(AI_API_URL)}`
 } else {
-  console.log('Direct connection to:', AI_API_URL)
+  console.log('Target AI API URL:', AI_API_URL)
 }
 
 export const aiService = {
@@ -182,7 +186,7 @@ export const aiService = {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: AI_MODEL_NAME,
+          model: DEFAULT_MODEL,
           prompt: prompt,
           stream: true,
           options: {
