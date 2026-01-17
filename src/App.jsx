@@ -372,43 +372,44 @@ function App() {
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="bg-white rounded-xl shadow-md p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {/* Game Card 1 */}
-              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-purple-50 to-pink-50 border-purple-100 cursor-pointer" onClick={() => setActiveGame('trivia')}>
-                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
-                  <MessageSquare className="w-6 h-6 text-purple-600" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">FRC Trivia</h3>
-                <p className="text-gray-600 text-sm mb-4">FRC terimleriyle kelime türetme yarışması.</p>
-                <button className="w-full py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors">
-                  Oyna
-                </button>
-              </div>
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="bg-white rounded-3xl shadow-xl p-8 sm:p-12 border border-gray-100 overflow-hidden relative">
+              {/* Decorative background elements */}
+              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-pink-500 via-rose-500 to-orange-500"></div>
+              <div className="absolute -top-24 -right-24 w-48 h-48 bg-pink-50 rounded-full blur-3xl opacity-50"></div>
+              <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-rose-50 rounded-full blur-3xl opacity-50"></div>
 
-              {/* Game Card 2 */}
-              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-blue-50 to-cyan-50 border-blue-100 cursor-pointer" onClick={() => setActiveGame('reaction')}>
-                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-                  <Zap className="w-6 h-6 text-blue-600" />
+              <div className="relative">
+                <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-pink-500 to-rose-600 rounded-2xl shadow-lg mb-8 animate-bounce">
+                  <Gamepad2 className="w-10 h-10 text-white" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Refleks Testi</h3>
-                <p className="text-gray-600 text-sm mb-4">Reflekslerini test et! Ne kadar hızlısın?</p>
-                <button className="w-full py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
-                  Oyna
-                </button>
-              </div>
 
-              {/* Game Card 3 */}
-              <div className="border rounded-xl p-6 hover:shadow-lg transition-shadow bg-gradient-to-br from-green-50 to-emerald-50 border-green-100 opacity-75">
-                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
-                  <CheckSquare className="w-6 h-6 text-green-600" />
+                <h2 className="text-3xl sm:text-4xl font-black text-gray-900 mb-4 tracking-tight">
+                  Oyunlar Çok Yakında! 🎮
+                </h2>
+
+                <p className="text-lg text-gray-600 mb-8 leading-relaxed">
+                  DashFRC takım üyeleri için eğlenceli ve öğretici FRC temalı oyunlar hazırlıyoruz.
+                  Refleks testleri, trivia yarışmaları ve strateji oyunları için takipte kalın!
+                </p>
+
+                <div className="inline-flex items-center space-x-2 px-6 py-3 bg-pink-50 text-pink-700 rounded-full font-bold text-sm border border-pink-100 uppercase tracking-widest">
+                  <span className="relative flex h-3 w-3 mr-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-pink-500"></span>
+                  </span>
+                  Geliştirme Aşamasında
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Görev Yarışı</h3>
-                <p className="text-gray-600 text-sm mb-4">En çok görevi kim tamamlayacak?</p>
-                <button className="w-full py-2 bg-green-600 text-white rounded-lg font-medium opacity-50 cursor-not-allowed">
-                  Yakında
-                </button>
+
+                <div className="mt-12 pt-8 border-t border-gray-100">
+                  <button
+                    onClick={() => setViewMode('home')}
+                    className="px-8 py-3 bg-gray-900 text-white rounded-xl font-bold hover:bg-gray-800 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0"
+                  >
+                    Ana Sayfaya Dön
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -441,17 +442,25 @@ function App() {
               <nav className="hidden md:flex items-center space-x-3">
                 <button
                   onClick={() => setViewMode('ai-assistant')}
-                  className="flex items-center space-x-2 px-3 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-lg transition-all font-medium"
+                  className="group relative flex items-center space-x-2 px-3 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-lg transition-all font-medium"
                 >
                   <Bot className="w-4 h-4" />
                   <span>AI Asistanı</span>
+                  <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span>
+                  </span>
                 </button>
                 <button
                   onClick={() => setViewMode('games')}
-                  className="flex items-center space-x-2 px-3 py-2 bg-pink-50 text-pink-700 hover:bg-pink-100 rounded-lg transition-all font-medium"
+                  className="group relative flex items-center space-x-2 px-3 py-2 bg-pink-50 text-pink-700 hover:bg-pink-100 rounded-lg transition-all font-medium"
                 >
                   <Gamepad2 className="w-4 h-4" />
                   <span>Oyunlar</span>
+                  <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-pink-500"></span>
+                  </span>
                 </button>
                 <button
                   onClick={() => setViewMode('tutorials')}
@@ -796,17 +805,25 @@ function App() {
         </button>
         <button
           onClick={() => setViewMode('ai-assistant')}
-          className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'ai-assistant' ? 'text-purple-600 bg-purple-50' : 'text-gray-500'}`}
+          className={`relative flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'ai-assistant' ? 'text-purple-600 bg-purple-50' : 'text-gray-500'}`}
         >
           <Bot className="w-6 h-6" />
           <span className="text-[10px] mt-1 font-medium">AI Asistan</span>
+          <span className="absolute top-2 right-2 flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+          </span>
         </button>
         <button
           onClick={() => setViewMode('games')}
-          className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'games' ? 'text-pink-600 bg-pink-50' : 'text-gray-500'}`}
+          className={`relative flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'games' ? 'text-pink-600 bg-pink-50' : 'text-gray-500'}`}
         >
           <Gamepad2 className="w-6 h-6" />
           <span className="text-[10px] mt-1 font-medium">Oyunlar</span>
+          <span className="absolute top-2 right-2 flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-pink-500"></span>
+          </span>
         </button>
         <button
           onClick={() => setViewMode('profile')}

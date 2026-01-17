@@ -327,108 +327,55 @@ export default function AIAssistantPage({ currentUser, onBack }) {
         </div>
       </header>
 
-      {/* Chat Container */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden" style={{ height: 'calc(100vh - 200px)' }}>
-          {/* Messages */}
-          <div className="h-full flex flex-col">
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
-              {!isHealthy && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start space-x-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm text-red-800 font-medium">{t(lang, 'aiAssistant.offline')}</p>
-                    <p className="text-xs text-red-600 mt-1">
-                      {t(lang, 'aiAssistant.error')}
-                    </p>
-                  </div>
-                </div>
-              )}
+      {/* Chat Container replaced with Coming Soon */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden relative border border-purple-100">
+          {/* Decorative background elements */}
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600"></div>
+          <div className="absolute -top-24 -right-24 w-64 h-64 bg-purple-50 rounded-full blur-3xl opacity-60"></div>
+          <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-indigo-50 rounded-full blur-3xl opacity-60"></div>
 
-              {messages.map((message, index) => (
-                <div
-                  key={index}
-                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div className={`flex items-start space-x-3 max-w-3xl ${message.role === 'user' ? 'flex-row-reverse space-x-reverse' : ''
-                    }`}>
-                    {/* Avatar */}
-                    <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${message.role === 'user'
-                      ? 'bg-gradient-to-br from-blue-500 to-purple-600'
-                      : message.isError
-                        ? 'bg-red-500'
-                        : 'bg-gradient-to-br from-purple-500 to-indigo-600'
-                      }`}>
-                      {message.role === 'user' ? (
-                        <User className="w-5 h-5 text-white" />
-                      ) : (
-                        <Bot className="w-5 h-5 text-white" />
-                      )}
-                    </div>
-
-                    {/* Message Bubble */}
-                    <div className={`rounded-2xl px-4 py-3 ${message.role === 'user'
-                      ? 'bg-gradient-to-br from-blue-500 to-purple-600 text-white'
-                      : message.isError
-                        ? 'bg-red-50 border border-red-200 text-red-900'
-                        : 'bg-gray-100 text-gray-900'
-                      }`}>
-                      <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
-                      <p className={`text-xs mt-2 ${message.role === 'user' ? 'text-blue-100' : 'text-gray-500'
-                        }`}>
-                        {message.timestamp.toLocaleTimeString('tr-TR', {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-              {loading && (
-                <div className="flex justify-start">
-                  <div className="flex items-start space-x-3 max-w-3xl">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center">
-                      <Bot className="w-5 h-5 text-white" />
-                    </div>
-                    <div className="bg-gray-100 rounded-2xl px-4 py-3">
-                      <div className="flex items-center space-x-2">
-                        <Loader className="w-4 h-4 animate-spin text-purple-600" />
-                        <span className="text-sm text-gray-600">{t(lang, 'aiAssistant.typing')}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div ref={messagesEndRef} />
+          <div className="relative p-8 sm:p-16 text-center">
+            <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-3xl shadow-xl mb-8 animate-pulse">
+              <Bot className="w-12 h-12 text-white" />
             </div>
 
-            {/* Input Area */}
-            <div className="border-t border-gray-200 p-4 bg-gray-50">
-              <div className="flex items-end space-x-3">
-                <textarea
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  placeholder={t(lang, 'aiAssistant.placeholder')}
-                  rows="1"
-                  className="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
-                  style={{ minHeight: '48px', maxHeight: '120px' }}
-                  disabled={loading || !isHealthy}
-                />
-                <button
-                  onClick={handleSend}
-                  disabled={loading || !input.trim() || !isHealthy}
-                  className="p-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Send className="w-5 h-5" />
-                </button>
+            <h2 className="text-3xl sm:text-5xl font-black text-gray-900 mb-6 tracking-tight">
+              AI Asistanı Geliştiriliyor 🤖
+            </h2>
+
+            <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto leading-relaxed">
+              FRC takımlarına özel, teknik dökümantasyon analizi yapabilen ve parça/kod tavsiyeleri veren
+              akıllı asistanımız çok yakında hizmetinizde olacak.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+              <div className="flex items-center space-x-2 px-6 py-3 bg-purple-50 text-purple-700 rounded-full font-bold text-sm border border-purple-100 uppercase tracking-widest">
+                <Sparkles className="w-4 h-4" />
+                <span>Modern LLM Modelleri</span>
               </div>
-              <p className="text-xs text-gray-500 mt-2 text-center">
-                AI asistanı FRC robotik konularında size yardımcı olmak için eğitilmiştir.
-              </p>
+              <div className="flex items-center space-x-2 px-6 py-3 bg-blue-50 text-blue-700 rounded-full font-bold text-sm border border-blue-100 uppercase tracking-widest">
+                <MessageSquare className="w-4 h-4" />
+                <span>Teknik Destek</span>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center space-x-2 px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold shadow-lg opacity-80 cursor-not-allowed">
+              <span className="relative flex h-3 w-3 mr-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+              </span>
+              Çok Yakında Açılacak
+            </div>
+
+            <div className="mt-12 pt-8 border-t border-gray-100">
+              <button
+                onClick={onBack}
+                className="text-gray-500 hover:text-purple-600 font-bold transition-colors flex items-center mx-auto space-x-2"
+              >
+                <ArrowLeft className="w-5 h-5" />
+                <span>Geri Dön</span>
+              </button>
             </div>
           </div>
         </div>
