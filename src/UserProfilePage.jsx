@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
-import { ArrowLeft, Edit2, Save, X, MapPin, Link as LinkIcon, Github, Twitter, Linkedin, Award, Users, MessageSquare, BookOpen, Calendar, Mail, LogOut, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, Edit2, Save, X, MapPin, Link as LinkIcon, Github, Twitter, Linkedin, Award, Users, MessageSquare, BookOpen, Calendar, Mail, LogOut, AlertTriangle, Globe } from 'lucide-react'
 import { userProfileAPI, teamAPI, userAPI } from './api'
+import { useLanguage } from './i18n/LanguageContext'
 
 export default function UserProfilePage({ currentUser, onBack, viewingUserId = null, onLogout }) {
+  const { language, setLanguage, t } = useLanguage()
   const [profile, setProfile] = useState(null)
   const [stats, setStats] = useState(null)
   const [userTeams, setUserTeams] = useState([])
@@ -12,7 +14,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
   const [showLogoutModal, setShowLogoutModal] = useState(false)
   const [logoutPassword, setLogoutPassword] = useState('')
   const [logoutError, setLogoutError] = useState('')
-  
+
   // Edit form state
   const [editForm, setEditForm] = useState({
     bio: '',
@@ -42,16 +44,16 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
         userProfileAPI.getStats(userId),
         teamAPI.getAll()
       ])
-      
+
       setProfile(profileData)
       setStats(statsData)
-      
+
       // Filter user's teams
-      const myTeams = teamsData.filter(team => 
+      const myTeams = teamsData.filter(team =>
         team.members?.some(m => m.id === userId)
       )
       setUserTeams(myTeams)
-      
+
       // Set edit form
       setEditForm({
         bio: profileData.bio || '',
@@ -86,31 +88,31 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
   const handleLogoutConfirm = async () => {
     try {
       setLogoutError('')
-      
+
       if (!logoutPassword.trim()) {
         setLogoutError('Lütfen şifrenizi girin!')
         return
       }
-      
+
       // Verify password
       const users = await userAPI.getAll()
       const user = users.find(u => u.id === currentUser.id)
-      
+
       console.log('User found:', user)
       console.log('Stored password:', user?.password)
       console.log('Entered password:', logoutPassword)
-      
+
       if (!user) {
         setLogoutError('Kullanıcı bulunamadı!')
         return
       }
-      
+
       // Check password (case-sensitive exact match)
       if (user.password !== logoutPassword) {
         setLogoutError('Şifre yanlış! Lütfen tekrar deneyin.')
         return
       }
-      
+
       // Logout
       setShowLogoutModal(false)
       setLogoutPassword('')
@@ -137,7 +139,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Profil yükleniyor...</p>
+          <p className="text-gray-600">{t('profile.loading')}</p>
         </div>
       </div>
     )
@@ -154,19 +156,19 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
               className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
-              <span>Geri</span>
+              <span>{t('common.back')}</span>
             </button>
-            
+
             {isOwnProfile && !isEditing && (
               <button
                 onClick={() => setIsEditing(true)}
                 className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
               >
                 <Edit2 className="w-5 h-5" />
-                <span>Profili Düzenle</span>
+                <span>{t('profile.editProfile')}</span>
               </button>
             )}
-            
+
             {isEditing && (
               <div className="flex items-center space-x-2">
                 <button
@@ -174,7 +176,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                   className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5" />
-                  <span>İptal</span>
+                  <span>{t('common.cancel')}</span>
                 </button>
                 <button
                   onClick={handleSave}
@@ -182,7 +184,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                   className="flex items-center space-x-2 px-4 py-2 bg-green-500 hover:bg-green-600 rounded-lg transition-colors disabled:opacity-50"
                 >
                   <Save className="w-5 h-5" />
-                  <span>{saving ? 'Kaydediliyor...' : 'Kaydet'}</span>
+                  <span>{saving ? t('common.saving') : t('common.save')}</span>
                 </button>
               </div>
             )}
@@ -202,39 +204,39 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                 <div className="w-32 h-32 mx-auto mb-4 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-4xl font-bold">
                   {currentUser?.username?.charAt(0).toUpperCase()}
                 </div>
-                
+
                 {/* Username */}
                 <h2 className="text-2xl font-bold text-gray-900 mb-1">
                   {currentUser?.username}
                 </h2>
-                
+
                 {/* Email */}
                 <div className="flex items-center justify-center text-gray-600 mb-3">
                   <Mail className="w-4 h-4 mr-2" />
                   <span className="text-sm">{currentUser?.email}</span>
                 </div>
-                
+
                 {/* Role */}
                 <div className="inline-flex items-center px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full text-sm font-medium mb-4">
                   {getRoleLabel(profile?.frc_role)}
                 </div>
-                
+
                 {/* Bio */}
                 {isEditing ? (
                   <textarea
                     value={editForm.bio}
-                    onChange={(e) => setEditForm({...editForm, bio: e.target.value})}
-                    placeholder="Kendinizden bahsedin..."
+                    onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
+                    placeholder={t('profile.bio')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
                     rows="4"
                   />
                 ) : (
                   <p className="text-gray-600 text-sm">
-                    {profile?.bio || 'Henüz bir bio eklenmemiş.'}
+                    {profile?.bio || t('profile.noBio')}
                   </p>
                 )}
               </div>
-              
+
               {/* Details */}
               <div className="mt-6 space-y-3 border-t border-gray-200 pt-4">
                 {/* Location */}
@@ -244,7 +246,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <input
                       type="text"
                       value={editForm.location}
-                      onChange={(e) => setEditForm({...editForm, location: e.target.value})}
+                      onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
                       placeholder="Konum"
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     />
@@ -255,7 +257,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <span>{profile.location}</span>
                   </div>
                 )}
-                
+
                 {/* Website */}
                 {isEditing ? (
                   <div className="flex items-center space-x-2">
@@ -263,7 +265,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <input
                       type="url"
                       value={editForm.website}
-                      onChange={(e) => setEditForm({...editForm, website: e.target.value})}
+                      onChange={(e) => setEditForm({ ...editForm, website: e.target.value })}
                       placeholder="Website"
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     />
@@ -279,14 +281,14 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <span className="truncate">{profile.website}</span>
                   </a>
                 )}
-                
+
                 {/* Graduation Year */}
                 {isEditing && (
                   <div className="flex items-center space-x-2">
                     <Calendar className="w-5 h-5 text-gray-400" />
                     <select
                       value={editForm.frc_role}
-                      onChange={(e) => setEditForm({...editForm, frc_role: e.target.value})}
+                      onChange={(e) => setEditForm({ ...editForm, frc_role: e.target.value })}
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     >
                       <option value="student">Öğrenci</option>
@@ -297,14 +299,14 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     </select>
                   </div>
                 )}
-                
+
                 {isEditing && editForm.frc_role === 'student' && (
                   <div className="flex items-center space-x-2">
                     <Award className="w-5 h-5 text-gray-400" />
                     <input
                       type="number"
                       value={editForm.graduation_year}
-                      onChange={(e) => setEditForm({...editForm, graduation_year: parseInt(e.target.value)})}
+                      onChange={(e) => setEditForm({ ...editForm, graduation_year: parseInt(e.target.value) })}
                       placeholder="Mezuniyet Yılı"
                       min="2020"
                       max="2030"
@@ -313,11 +315,11 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                   </div>
                 )}
               </div>
-              
+
               {/* Social Links */}
               <div className="mt-6 space-y-3 border-t border-gray-200 pt-4">
                 <h3 className="font-semibold text-gray-900 mb-3">Sosyal Medya</h3>
-                
+
                 {/* GitHub */}
                 {isEditing ? (
                   <div className="flex items-center space-x-2">
@@ -325,7 +327,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <input
                       type="text"
                       value={editForm.github_username}
-                      onChange={(e) => setEditForm({...editForm, github_username: e.target.value})}
+                      onChange={(e) => setEditForm({ ...editForm, github_username: e.target.value })}
                       placeholder="GitHub kullanıcı adı"
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     />
@@ -341,7 +343,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <span>@{profile.github_username}</span>
                   </a>
                 )}
-                
+
                 {/* Twitter */}
                 {isEditing ? (
                   <div className="flex items-center space-x-2">
@@ -349,7 +351,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <input
                       type="text"
                       value={editForm.twitter_username}
-                      onChange={(e) => setEditForm({...editForm, twitter_username: e.target.value})}
+                      onChange={(e) => setEditForm({ ...editForm, twitter_username: e.target.value })}
                       placeholder="Twitter kullanıcı adı"
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     />
@@ -365,7 +367,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <span>@{profile.twitter_username}</span>
                   </a>
                 )}
-                
+
                 {/* LinkedIn */}
                 {isEditing ? (
                   <div className="flex items-center space-x-2">
@@ -373,7 +375,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <input
                       type="url"
                       value={editForm.linkedin_url}
-                      onChange={(e) => setEditForm({...editForm, linkedin_url: e.target.value})}
+                      onChange={(e) => setEditForm({ ...editForm, linkedin_url: e.target.value })}
                       placeholder="LinkedIn profil URL"
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     />
@@ -398,26 +400,26 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
             {/* Statistics */}
             <div className="bg-white rounded-2xl shadow-xl p-6">
               <h3 className="text-xl font-bold text-gray-900 mb-6">📊 İstatistikler</h3>
-              
+
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 text-center">
                   <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
                   <div className="text-2xl font-bold text-blue-900">{stats?.teams_joined || 0}</div>
                   <div className="text-sm text-blue-700">Takım</div>
                 </div>
-                
+
                 <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-4 text-center">
                   <MessageSquare className="w-8 h-8 text-purple-600 mx-auto mb-2" />
                   <div className="text-2xl font-bold text-purple-900">{stats?.ai_messages_sent || 0}</div>
                   <div className="text-sm text-purple-700">AI Mesajı</div>
                 </div>
-                
+
                 <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 text-center">
                   <BookOpen className="w-8 h-8 text-green-600 mx-auto mb-2" />
                   <div className="text-2xl font-bold text-green-900">{stats?.tutorials_completed || 0}</div>
                   <div className="text-sm text-green-700">Eğitim</div>
                 </div>
-                
+
                 <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 text-center">
                   <Award className="w-8 h-8 text-orange-600 mx-auto mb-2" />
                   <div className="text-2xl font-bold text-orange-900">{stats?.teams_created || 0}</div>
@@ -429,7 +431,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
             {/* Teams */}
             <div className="bg-white rounded-2xl shadow-xl p-6">
               <h3 className="text-xl font-bold text-gray-900 mb-6">🏆 Takımlar</h3>
-              
+
               {userTeams.length === 0 ? (
                 <div className="text-center py-12 text-gray-500">
                   <Users className="w-16 h-16 mx-auto mb-4 text-gray-300" />
@@ -459,6 +461,42 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
               )}
             </div>
 
+            {/* Language Settings - Only for own profile */}
+            {isOwnProfile && (
+              <div className="bg-white rounded-2xl shadow-xl p-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                  <Globe className="w-6 h-6 mr-2 text-indigo-600" />
+                  {t('profile.language')}
+                </h3>
+
+                <div className="space-y-4">
+                  <p className="text-sm text-gray-600">{t('profile.chooseLanguage')}</p>
+                  <div className="flex space-x-4">
+                    <button
+                      onClick={() => setLanguage('tr')}
+                      className={`flex-1 flex items-center justify-center space-x-2 px-4 py-3 rounded-xl border-2 transition-all font-bold ${language === 'tr'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md'
+                          : 'border-gray-200 hover:border-indigo-300 text-gray-600'
+                        }`}
+                    >
+                      <span className="text-2xl">🇹🇷</span>
+                      <span>{t('profile.turkish')}</span>
+                    </button>
+                    <button
+                      onClick={() => setLanguage('en')}
+                      className={`flex-1 flex items-center justify-center space-x-2 px-4 py-3 rounded-xl border-2 transition-all font-bold ${language === 'en'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md'
+                          : 'border-gray-200 hover:border-indigo-300 text-gray-600'
+                        }`}
+                    >
+                      <span className="text-2xl">🇺🇸</span>
+                      <span>{t('profile.english')}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Logout Button - Only for own profile */}
             {isOwnProfile && (
               <div className="bg-white rounded-2xl shadow-xl p-6">
@@ -467,7 +505,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                   className="w-full flex items-center justify-center space-x-2 px-6 py-4 bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white rounded-xl transition-all shadow-lg hover:shadow-xl font-bold text-lg"
                 >
                   <LogOut className="w-6 h-6" />
-                  <span>Çıkış Yap</span>
+                  <span>{t('profile.logout')}</span>
                 </button>
               </div>
             )}
@@ -497,7 +535,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
               <p className="text-gray-700">
                 Çıkış yapmak için lütfen şifrenizi girin:
               </p>
-              
+
               <input
                 type="password"
                 value={logoutPassword}

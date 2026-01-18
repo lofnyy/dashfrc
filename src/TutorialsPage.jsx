@@ -3,8 +3,10 @@ import { BookOpen, Plus, ThumbsUp, MessageCircle, Check, X, ArrowLeft, Filter, S
 import { tutorialAPI, adminAPI } from './api'
 import TutorialDetailPage from './TutorialDetailPage'
 import RichTextEditor from './RichTextEditor'
+import { useLanguage } from './i18n/LanguageContext'
 
 export default function TutorialsPage({ currentUser, onBack, type = 'general', teamId = null }) {
+  const { language, t } = useLanguage()
   const [tutorials, setTutorials] = useState([])
   const [pendingTutorials, setPendingTutorials] = useState([])
   const [categories, setCategories] = useState([])
@@ -166,12 +168,12 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
               <div className="min-w-0">
                 <h1 className="text-lg sm:text-3xl font-bold flex items-center space-x-2 sm:space-x-3 truncate">
                   <BookOpen className="w-5 h-5 sm:w-8 sm:h-8 flex-shrink-0" />
-                  <span className="truncate">{type === 'general' ? 'Genel Eğitimler' : 'Takım Eğitimleri'}</span>
+                  <span className="truncate">{type === 'general' ? t('nav.tutorials') : (language === 'tr' ? 'Takım Eğitimleri' : 'Team Tutorials')}</span>
                 </h1>
                 <p className="text-blue-100 text-[10px] sm:text-sm mt-0.5 sm:mt-1 truncate opacity-90">
                   {type === 'general'
-                    ? 'FRC topluluğu için içerikler'
-                    : 'Takımınıza özel materyaller'}
+                    ? (language === 'tr' ? 'FRC topluluğu için içerikler' : 'Content for the FRC community')
+                    : (language === 'tr' ? 'Takımınıza özel materyaller' : 'Materials exclusive to your team')}
                 </p>
               </div>
             </div>
@@ -181,8 +183,8 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                 className="flex items-center space-x-1 sm:space-x-2 px-3 py-1.5 sm:px-6 sm:py-3 bg-white text-blue-600 rounded-lg hover:bg-blue-50 transition-colors font-bold text-xs sm:text-base shadow-lg flex-shrink-0"
               >
                 <Plus className="w-3 h-3 sm:w-5 sm:h-5" />
-                <span className="hidden xs:inline">Yeni Ekle</span>
-                <span className="xs:hidden">Ekle</span>
+                <span className="hidden xs:inline">{t('tutorials.newAdd')}</span>
+                <span className="xs:hidden">{t('tutorials.add')}</span>
               </button>
             )}
           </div>
@@ -195,11 +197,11 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
           <div className="mb-8 bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
               <Check className="w-6 h-6 mr-2 text-yellow-600" />
-              Onay Bekleyen Genel Eğitimler ({pendingTutorials.length})
+              {t('tutorials.pendingApproval')} ({pendingTutorials.length})
             </h2>
             {pendingTutorials.length === 0 ? (
               <p className="text-gray-600 text-center py-4">
-                Onay bekleyen eğitim yok.
+                {t('tutorials.noPending')}
               </p>
             ) : (
               <div className="space-y-3">
@@ -211,7 +213,7 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                     >
                       <h3 className="font-semibold text-gray-900">{tutorial.title}</h3>
                       <p className="text-sm text-gray-600">
-                        Oluşturan: {tutorial.creator?.username}
+                        {t('tutorials.createdBy')}: {tutorial.creator?.username}
                       </p>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -220,14 +222,14 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                         className="flex items-center space-x-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
                       >
                         <Check className="w-4 h-4" />
-                        <span>Onayla</span>
+                        <span>{t('tutorials.approve')}</span>
                       </button>
                       <button
                         onClick={() => handleRejectTutorial(tutorial.id)}
                         className="flex items-center space-x-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
                       >
                         <X className="w-4 h-4" />
-                        <span>Reddet</span>
+                        <span>{t('tutorials.reject')}</span>
                       </button>
                     </div>
                   </div>
@@ -245,10 +247,10 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                 <Check className="w-6 h-6 text-green-600" />
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-2">
-                Takım İçi Eğitimler
+                {t('tutorials.teamTutorials')}
               </h3>
               <p className="text-gray-600">
-                Takım eğitimleri oluşturulduğunda otomatik olarak yayınlanır. Onay gerektirmez.
+                {t('tutorials.teamTutorialsDesc')}
               </p>
             </div>
           </div>
@@ -262,7 +264,7 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Eğitim ara..."
+              placeholder={t('common.search')}
               className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
@@ -273,7 +275,7 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
               onChange={(e) => setSelectedCategory(e.target.value ? parseInt(e.target.value) : null)}
               className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
-              <option value="">Tüm Kategoriler</option>
+              <option value="">{t('tutorials.allCategories')}</option>
               {categories.map(cat => (
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
@@ -286,8 +288,8 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
           {filteredTutorials.length === 0 ? (
             <div className="col-span-full text-center py-16">
               <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-600 mb-2">Henüz eğitim yok</h3>
-              <p className="text-gray-500">İlk eğitimi sen oluştur!</p>
+              <h3 className="text-xl font-semibold text-gray-600 mb-2">{t('tutorials.noTutorials')}</h3>
+              <p className="text-gray-500">{t('tutorials.createFirst')}</p>
             </div>
           ) : (
             filteredTutorials.map(tutorial => {
@@ -332,17 +334,17 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
       {showCreateModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Yeni Eğitim Oluştur</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">{t('tutorials.createNew')}</h2>
             <form onSubmit={handleCreateTutorial}>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Başlık *
+                  {t('tutorials.title')} *
                 </label>
                 <input
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="Eğitim başlığı"
+                  placeholder={t('tutorials.placeholderTitle')}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
                 />
@@ -350,18 +352,18 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
 
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  İçerik *
+                  {t('tutorials.content')} *
                 </label>
                 <RichTextEditor
                   value={newContent}
                   onChange={setNewContent}
-                  placeholder="Eğitim içeriğini buraya yazın... Markdown formatını kullanabilirsiniz!"
+                  placeholder={t('tutorials.placeholderContent')}
                 />
               </div>
 
               <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Kategoriler
+                  {t('tutorials.categories')}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {categories.map(cat => (
@@ -391,8 +393,8 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                 <p className={`text-sm ${type === 'team' ? 'text-green-800' : 'text-blue-800'
                   }`}>
                   {type === 'team'
-                    ? '✅ Takım eğitimleri oluşturulduktan hemen sonra yayınlanır!'
-                    : 'ℹ️ Genel eğitimler admin onayından sonra yayınlanır.'}
+                    ? t('tutorials.teamInfo')
+                    : t('tutorials.generalInfo')}
                 </p>
               </div>
 
@@ -402,14 +404,14 @@ export default function TutorialsPage({ currentUser, onBack, type = 'general', t
                   onClick={() => setShowCreateModal(false)}
                   className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
                 >
-                  İptal
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
                   className="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all font-medium disabled:opacity-50"
                 >
-                  {loading ? 'Oluşturuluyor...' : 'Oluştur'}
+                  {loading ? t('tutorials.creating') : t('tutorials.create')}
                 </button>
               </div>
             </form>

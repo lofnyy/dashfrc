@@ -5,8 +5,10 @@ import TutorialsPage from './TutorialsPage'
 import TeamLandingPageEditor from './TeamLandingPageEditor'
 import TeamSettingsPage from './TeamSettingsPage'
 import TaskManagementBoard from './TaskManagementBoard'
+import { useLanguage } from './i18n/LanguageContext'
 
 export default function TeamDetailPage({ team, currentUser, users, onBack, onLeaveTeam, onDeleteTeam }) {
+  const { language, t } = useLanguage()
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [newTaskDate, setNewTaskDate] = useState('')
   const [newTaskEndDate, setNewTaskEndDate] = useState('')
@@ -441,7 +443,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                   <div className="flex items-center gap-1 sm:gap-2 mb-0.5 sm:mb-1">
                     <span className="text-[10px] sm:text-xs font-medium text-blue-100 opacity-80 uppercase tracking-wider">DashFRC</span>
                     <span className="text-blue-200">/</span>
-                    <span className="text-[10px] sm:text-xs text-blue-100 opacity-80 uppercase tracking-wider">Takım Detay</span>
+                    <span className="text-[10px] sm:text-xs text-blue-100 opacity-80 uppercase tracking-wider">{t('team.teamDetail')}</span>
                   </div>
                   <div className="flex items-center gap-2 sm:gap-3">
                     <h1 className="text-lg sm:text-2xl font-bold truncate">{team.name}</h1>
@@ -451,7 +453,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                     {isTeamOwner && (
                       <span className="inline-flex items-center px-1.5 py-0.5 bg-yellow-400 text-yellow-900 text-[9px] sm:text-xs font-bold rounded-full">
                         <Crown className="w-2.5 h-2.5 mr-1" />
-                        <span className="hidden xs:inline">Kurucu</span>
+                        <span className="hidden xs:inline">{t('team.founder')}</span>
                       </span>
                     )}
                   </div>
@@ -459,7 +461,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
               </div>
               <div className="flex items-center space-x-3 sm:space-x-6">
                 <div className="text-right hidden xs:block">
-                  <p className="text-[10px] sm:text-sm text-blue-100 opacity-80 uppercase">Üyeler</p>
+                  <p className="text-[10px] sm:text-sm text-blue-100 opacity-80 uppercase">{t('team.members')}</p>
                   <p className="text-sm sm:text-xl font-bold font-mono">{team.members.length}</p>
                 </div>
                 <div className="text-right hidden sm:block">
@@ -483,8 +485,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                     }`}
                 >
                   <Users className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span className="hidden xs:inline">Takım</span>
-                  <span className="xs:hidden">Takım</span>
+                  <span>{t('nav.teams')}</span>
                 </button>
                 <button
                   onClick={() => {
@@ -511,8 +512,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                     }`}
                 >
                   <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span className="hidden xs:inline">Sohbet</span>
-                  <span className="xs:hidden">Sohbet</span>
+                  <span>{t('nav.ai').includes('Sohbet') ? t('nav.ai') : 'Sohbet'}</span>
                   {unreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-red-500 text-white text-[9px] font-black rounded-full shadow-md animate-pulse">
                       {unreadCount}
@@ -524,8 +524,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                   className="flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap bg-emerald-500/80 text-white hover:bg-emerald-600 border-b-2 border-emerald-700/50"
                 >
                   <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span className="hidden xs:inline">Eğitim</span>
-                  <span className="xs:hidden">Eğitim</span>
+                  <span>{t('nav.tutorials')}</span>
                 </button>
                 {isTeamOwner && (
                   <button
@@ -533,8 +532,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                     className="flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap bg-gray-800 text-white hover:bg-black relative border-b-2 border-black/50"
                   >
                     <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
-                    <span className="hidden xs:inline">Yönet</span>
-                    <span className="xs:hidden">Yönet</span>
+                    <span>{t('nav.settings')}</span>
                     {joinRequests.length > 0 && (
                       <span className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-red-500 text-white text-[9px] font-black rounded-full shadow-md">
                         {joinRequests.length}
@@ -738,7 +736,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                   <div className="bg-white rounded-xl shadow-md p-6 sticky top-6">
                     <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
                       <Users className="w-5 h-5 mr-2 text-blue-500" />
-                      Takım Üyeleri
+                      {t('team.members')}
                     </h2>
                     <div className="space-y-3">
                       {team.members.map(memberId => {
@@ -759,7 +757,7 @@ export default function TeamDetailPage({ team, currentUser, users, onBack, onLea
                                 {isCreator && (
                                   <span className="inline-flex items-center text-xs text-yellow-700">
                                     <Crown className="w-3 h-3 mr-1" />
-                                    Kurucu
+                                    {t('team.founder')}
                                   </span>
                                 )}
                               </div>

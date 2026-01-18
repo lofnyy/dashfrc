@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, CheckCircle, XCircle, Trophy, RefreshCw } from 'lucide-react'
+import { useLanguage } from '../i18n/LanguageContext'
 
 const QUESTIONS = [
     {
@@ -49,6 +50,7 @@ const QUESTIONS = [
 ]
 
 export default function FRCTrivia({ onBack }) {
+    const { t } = useLanguage()
     const [currentQuestion, setCurrentQuestion] = useState(0)
     const [score, setScore] = useState(0)
     const [showScore, setShowScore] = useState(false)
@@ -95,9 +97,9 @@ export default function FRCTrivia({ onBack }) {
                     className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex items-center text-gray-600"
                 >
                     <ArrowLeft className="w-5 h-5 mr-2" />
-                    <span>Oyunlara Dön</span>
+                    <span>{t('games.backToGames')}</span>
                 </button>
-                <div className="font-bold text-lg text-purple-600">FRC Trivia</div>
+                <div className="font-bold text-lg text-purple-600">{t('games.frcTrivia')}</div>
                 <div className="w-24"></div> {/* Spacer for centering */}
             </div>
 
@@ -109,16 +111,16 @@ export default function FRCTrivia({ onBack }) {
                             <div className="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
                                 <Trophy className="w-12 h-12 text-yellow-500" />
                             </div>
-                            <h2 className="text-3xl font-bold text-gray-900 mb-4">Oyun Bitti!</h2>
+                            <h2 className="text-3xl font-bold text-gray-900 mb-4">{t('games.gameOver')}</h2>
                             <p className="text-xl text-gray-600 mb-8">
-                                Skorunuz: <span className="font-bold text-purple-600">{score}</span> / {QUESTIONS.length}
+                                {t('games.yourScore')}: <span className="font-bold text-purple-600">{score}</span> / {QUESTIONS.length}
                             </p>
                             <button
                                 onClick={resetGame}
                                 className="inline-flex items-center px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold transition-colors shadow-lg hover:shadow-xl"
                             >
                                 <RefreshCw className="w-5 h-5 mr-2" />
-                                Tekrar Oyna
+                                {t('games.playAgain')}
                             </button>
                         </div>
                     ) : (
@@ -133,8 +135,8 @@ export default function FRCTrivia({ onBack }) {
 
                             <div className="p-8">
                                 <div className="flex justify-between items-center mb-6 text-sm font-medium text-gray-500">
-                                    <span>Soru {currentQuestion + 1}/{QUESTIONS.length}</span>
-                                    <span>Skor: {score}</span>
+                                    <span>{t('games.question')} {currentQuestion + 1}/{QUESTIONS.length}</span>
+                                    <span>{t('games.score')}: {score}</span>
                                 </div>
 
                                 <h2 className="text-xl font-bold text-gray-900 mb-8 leading-relaxed">

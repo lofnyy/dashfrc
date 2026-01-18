@@ -7,10 +7,12 @@ import AIAssistantPage from './AIAssistantPage'
 import UserProfilePage from './UserProfilePage'
 import FRCTrivia from './Games/FRCTrivia'
 import ReactionTime from './Games/ReactionTime'
+import { useLanguage } from './i18n/LanguageContext'
 
 const APP_VERSION = '0.28.1'
 
 function App() {
+  const { language, setLanguage, t } = useLanguage()
   const [currentUser, setCurrentUser] = useState(null)
   const [users, setUsers] = useState([])
   const [teams, setTeams] = useState([])
@@ -433,7 +435,7 @@ function App() {
               </div>
               <div className="cursor-pointer" onClick={() => setViewMode('home')}>
                 <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight">DashFRC</h1>
-                <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">FRC Takım Yönetim Platformu</p>
+                <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">FRC {t('nav.settings').toLowerCase()} Platformu</p>
               </div>
             </div>
 
@@ -445,7 +447,7 @@ function App() {
                   className="group relative flex items-center space-x-2 px-3 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-lg transition-all font-medium"
                 >
                   <Bot className="w-4 h-4" />
-                  <span>AI Asistanı</span>
+                  <span>{t('nav.ai')}</span>
                   <span className="absolute -top-1 -right-1 flex h-3 w-3">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span>
@@ -456,7 +458,7 @@ function App() {
                   className="group relative flex items-center space-x-2 px-3 py-2 bg-pink-50 text-pink-700 hover:bg-pink-100 rounded-lg transition-all font-medium"
                 >
                   <Gamepad2 className="w-4 h-4" />
-                  <span>Oyunlar</span>
+                  <span>{t('nav.games')}</span>
                   <span className="absolute -top-1 -right-1 flex h-3 w-3">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-3 w-3 bg-pink-500"></span>
@@ -467,7 +469,7 @@ function App() {
                   className="flex items-center space-x-2 px-3 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg transition-all font-medium"
                 >
                   <BookOpen className="w-4 h-4" />
-                  <span>Eğitimler</span>
+                  <span>{t('nav.tutorials')}</span>
                 </button>
               </nav>
 
@@ -511,7 +513,7 @@ function App() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Takım adı veya numarası ile ara..."
+              placeholder={t('home.searchPlaceholder')}
               className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none shadow-sm"
             />
           </div>
@@ -523,7 +525,7 @@ function App() {
               className="flex items-center justify-center space-x-2 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-medium whitespace-nowrap"
             >
               <Plus className="w-5 h-5" />
-              <span>Yeni Takım Oluştur</span>
+              <span>{t('home.createTeam')}</span>
             </button>
           )}
         </div>
@@ -544,7 +546,7 @@ function App() {
                   }`}
               >
                 <Users className="w-4 h-4" />
-                <span>Tüm Takımlar</span>
+                <span>{t('home.allTeams')}</span>
               </button>
 
               <button
@@ -553,7 +555,7 @@ function App() {
                   }`}
               >
                 <User className="w-4 h-4" />
-                <span>Benim Takımlarım</span>
+                <span>{t('home.myTeams')}</span>
               </button>
             </div>
           </div>
@@ -569,26 +571,26 @@ function App() {
                     <Users className="w-10 h-10 text-white" />
                   </div>
                   <h2 className="text-3xl font-bold text-gray-900 mb-3">
-                    DashFRC'ye Hoş Geldiniz! 🎉
+                    {t('home.title')}
                   </h2>
                   <p className="text-lg text-gray-600 mb-6">
-                    FRC takımınız için modern yönetim ve işbirliği platformu
+                    {t('home.subtitle')}
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
                     <div className="bg-white p-4 rounded-lg shadow-sm">
                       <Calendar className="w-8 h-8 text-blue-500 mx-auto mb-2" />
-                      <h3 className="font-semibold text-gray-900 mb-1">Görev Yönetimi</h3>
-                      <p className="text-sm text-gray-600">Takvim ile görevlerinizi planlayın</p>
+                      <h3 className="font-semibold text-gray-900 mb-1">{t('home.featureTaskTitle')}</h3>
+                      <p className="text-sm text-gray-600">{t('home.featureTaskDesc')}</p>
                     </div>
                     <div className="bg-white p-4 rounded-lg shadow-sm">
                       <MessageSquare className="w-8 h-8 text-purple-500 mx-auto mb-2" />
-                      <h3 className="font-semibold text-gray-900 mb-1">Sosyal Feed</h3>
-                      <p className="text-sm text-gray-600">Takım içi iletişim ve paylaşım</p>
+                      <h3 className="font-semibold text-gray-900 mb-1">{t('home.featureFeedTitle')}</h3>
+                      <p className="text-sm text-gray-600">{t('home.featureFeedDesc')}</p>
                     </div>
                     <div className="bg-white p-4 rounded-lg shadow-sm">
                       <Users className="w-8 h-8 text-green-500 mx-auto mb-2" />
-                      <h3 className="font-semibold text-gray-900 mb-1">Takım İşbirliği</h3>
-                      <p className="text-sm text-gray-600">Üyelerinizle birlikte çalışın</p>
+                      <h3 className="font-semibold text-gray-900 mb-1">{t('home.featureCollabTitle')}</h3>
+                      <p className="text-sm text-gray-600">{t('home.featureCollabDesc')}</p>
                     </div>
                   </div>
                   {currentUser ? (
@@ -699,7 +701,7 @@ function App() {
 
                       <div className="flex items-center space-x-2 text-sm text-gray-600">
                         <Crown className="w-4 h-4 text-yellow-500" />
-                        <span>Kurucu: <span className="font-medium text-gray-900">{owner?.username}</span></span>
+                        <span>{t('team.owner')}: <span className="font-medium text-gray-900">{owner?.username}</span></span>
                       </div>
 
                       <div className="flex items-center space-x-2 text-sm text-gray-600">
@@ -740,7 +742,7 @@ function App() {
                             className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-xs sm:text-sm"
                           >
                             <Eye className="w-4 h-4" />
-                            <span>Detay</span>
+                            <span>{t('team.detail')}</span>
                           </button>
                           {!isOwner && isMemberOfTeam && (
                             <button
@@ -758,14 +760,14 @@ function App() {
                             className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium text-xs sm:text-sm"
                           >
                             <Eye className="w-4 h-4" />
-                            <span>Detay</span>
+                            <span>{t('team.detail')}</span>
                           </button>
                           <button
                             onClick={() => handleRequestJoin(team.id)}
                             className="flex-1 flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-xs sm:text-sm"
                           >
                             <UserPlus className="w-4 h-4" />
-                            <span>İstek Gönder</span>
+                            <span>{t('team.joinRequest')}</span>
                           </button>
                         </div>
                       )
@@ -801,14 +803,14 @@ function App() {
           className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'tutorials' ? 'text-green-600 bg-green-50' : 'text-gray-500'}`}
         >
           <BookOpen className="w-6 h-6" />
-          <span className="text-[10px] mt-1 font-medium">Eğitimler</span>
+          <span className="text-[10px] mt-1 font-medium">{t('nav.tutorials')}</span>
         </button>
         <button
           onClick={() => setViewMode('ai-assistant')}
           className={`relative flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'ai-assistant' ? 'text-purple-600 bg-purple-50' : 'text-gray-500'}`}
         >
           <Bot className="w-6 h-6" />
-          <span className="text-[10px] mt-1 font-medium">AI Asistan</span>
+          <span className="text-[10px] mt-1 font-medium">{t('nav.ai')}</span>
           <span className="absolute top-2 right-2 flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
@@ -819,7 +821,7 @@ function App() {
           className={`relative flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'games' ? 'text-pink-600 bg-pink-50' : 'text-gray-500'}`}
         >
           <Gamepad2 className="w-6 h-6" />
-          <span className="text-[10px] mt-1 font-medium">Oyunlar</span>
+          <span className="text-[10px] mt-1 font-medium">{t('nav.games')}</span>
           <span className="absolute top-2 right-2 flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-pink-500"></span>
@@ -830,7 +832,7 @@ function App() {
           className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'profile' ? 'text-indigo-600 bg-indigo-50' : 'text-gray-500'}`}
         >
           <User className="w-6 h-6" />
-          <span className="text-[10px] mt-1 font-medium">Profil</span>
+          <span className="text-[10px] mt-1 font-medium">{t('nav.profile')}</span>
         </button>
       </nav>
 
@@ -840,7 +842,7 @@ function App() {
       {showRegisterModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Kayıt Ol</h2>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">{t('auth.register')}</h2>
             {error && (
               <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
                 {error}
@@ -849,32 +851,32 @@ function App() {
             <form onSubmit={handleRegister}>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Kullanıcı Adı *
+                  {t('auth.username')} *
                 </label>
                 <input
                   type="text"
                   value={registerUsername}
                   onChange={(e) => setRegisterUsername(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                  placeholder="Kullanıcı adınızı girin"
+                  placeholder={t('auth.placeholderUsername')}
                   autoFocus
                 />
               </div>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email *
+                  {t('auth.email')} *
                 </label>
                 <input
                   type="email"
                   value={registerEmail}
                   onChange={(e) => setRegisterEmail(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                  placeholder="Email adresinizi girin"
+                  placeholder={t('auth.placeholderEmail')}
                 />
               </div>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Şifre *
+                  {t('auth.password')} *
                 </label>
                 <div className="relative">
                   <input
@@ -882,7 +884,7 @@ function App() {
                     value={registerPassword}
                     onChange={(e) => setRegisterPassword(e.target.value)}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none pr-10"
-                    placeholder="Şifrenizi girin (en az 4 karakter)"
+                    placeholder={t('auth.password').toLowerCase() + '...'}
                   />
                   <button
                     type="button"
@@ -895,14 +897,14 @@ function App() {
               </div>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Şifre Tekrar *
+                  {t('auth.confirmPassword')} *
                 </label>
                 <input
                   type="password"
                   value={registerConfirmPassword}
                   onChange={(e) => setRegisterConfirmPassword(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                  placeholder="Şifrenizi tekrar girin"
+                  placeholder={t('auth.confirmPassword') + '...'}
                 />
               </div>
               <div className="flex space-x-3">
@@ -1132,7 +1134,7 @@ function App() {
       {showLoginModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Giriş Yap</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">{t('auth.login')}</h2>
             {error && (
               <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
                 {error}
@@ -1141,20 +1143,20 @@ function App() {
             <form onSubmit={handleLogin}>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Kullanıcı Adı
+                  {t('auth.username')} *
                 </label>
                 <input
                   type="text"
                   value={loginUsername}
                   onChange={(e) => setLoginUsername(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                  placeholder="Kullanıcı adınızı girin"
+                  placeholder={t('auth.placeholderUsername')}
                   autoFocus
                 />
               </div>
-              <div className="mb-2">
+              <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Şifre
+                  {t('auth.password')} *
                 </label>
                 <div className="relative">
                   <input
@@ -1162,7 +1164,7 @@ function App() {
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none pr-10"
-                    placeholder="Şifrenizi girin"
+                    placeholder={t('auth.placeholderPassword')}
                   />
                   <button
                     type="button"
@@ -1201,30 +1203,33 @@ function App() {
                   }}
                   className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium"
                 >
-                  İptal
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all font-medium"
+                  disabled={loading}
+                  className="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg transition-all font-medium disabled:opacity-50"
                 >
-                  Giriş Yap
+                  {loading ? t('common.loading') : t('auth.login')}
                 </button>
               </div>
             </form>
-            <div className="mt-4 text-center text-sm text-gray-600">
-              Hesabınız yok mu?{' '}
-              <button
-                onClick={() => {
-                  setShowLoginModal(false)
-                  setLoginUsername('')
-                  setLoginPassword('')
-                  setError('')
-                  setShowRegisterModal(true)
-                }}
-                className="text-blue-600 hover:text-blue-700 font-medium"
-              >
-                Kayıt Olun
-              </button>
+            <div className="mt-4 flex flex-col items-center space-y-2 text-sm">
+              <div className="text-gray-600">
+                {t('auth.noAccount')}{' '}
+                <button
+                  onClick={() => {
+                    setShowLoginModal(false)
+                    setLoginUsername('')
+                    setLoginPassword('')
+                    setError('')
+                    setShowRegisterModal(true)
+                  }}
+                  className="text-blue-600 hover:text-blue-700 font-medium"
+                >
+                  {t('auth.registerNow')}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1238,7 +1243,7 @@ function App() {
               <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-2 rounded-lg">
                 <Users className="w-6 h-6 text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">Yeni Takım Oluştur</h2>
+              <h2 className="text-2xl font-bold text-gray-900">{t('teamForm.title')}</h2>
             </div>
             {error && (
               <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
@@ -1248,40 +1253,40 @@ function App() {
             <form onSubmit={handleCreateTeam}>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Takım Adı *
+                  {t('teamForm.name')} *
                 </label>
                 <input
                   type="text"
                   value={newTeamName}
                   onChange={(e) => setNewTeamName(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
-                  placeholder="Takım adını girin"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  placeholder={t('teamForm.placeholderName')}
                   autoFocus
                 />
               </div>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Takım Numarası *
+                  {t('teamForm.number')} *
                 </label>
                 <input
                   type="number"
                   value={newTeamNumber}
                   onChange={(e) => setNewTeamNumber(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
-                  placeholder="1-20000 arası bir numara girin"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  placeholder={t('teamForm.placeholderNumber')}
                   min="1"
                   max="20000"
                 />
               </div>
-              <div className="mb-4">
+              <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Açıklama
+                  {t('teamForm.description')}
                 </label>
                 <textarea
                   value={newTeamDescription}
                   onChange={(e) => setNewTeamDescription(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none resize-none"
-                  placeholder="Takım hakkında kısa bir açıklama (opsiyonel)"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none"
+                  placeholder={t('teamForm.placeholderDescription')}
                   rows="3"
                 />
               </div>
@@ -1297,13 +1302,14 @@ function App() {
                   }}
                   className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium"
                 >
-                  İptal
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg transition-all font-medium"
+                  disabled={loading}
+                  className="flex-1 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-md"
                 >
-                  Oluştur
+                  {loading ? t('common.loading') : t('teamForm.create')}
                 </button>
               </div>
             </form>

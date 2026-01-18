@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, Send, Bot, User, Loader, AlertCircle, Sparkles, MessageSquare, Trash2, Plus, Clock, ChevronDown } from 'lucide-react'
 import { aiService, AI_MODELS } from './aiService'
-import { detectLanguage, t } from './i18n/translations'
+import { detectLanguage } from './i18n/translations'
 import { aiConversationAPI } from './api'
+import { useLanguage } from './i18n/LanguageContext'
 
 export default function AIAssistantPage({ currentUser, onBack }) {
-  const [lang, setLang] = useState('en')
+  const { language: lang, t } = useLanguage()
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -19,18 +20,14 @@ export default function AIAssistantPage({ currentUser, onBack }) {
   const messagesEndRef = useRef(null)
 
   useEffect(() => {
-    // Auto-detect language on mount
-    detectLanguage().then(detectedLang => {
-      setLang(detectedLang)
-      // Set welcome message in detected language
-      setMessages([
-        {
-          role: 'assistant',
-          content: t(detectedLang, 'aiAssistant.welcome'),
-          timestamp: new Date()
-        }
-      ])
-    })
+    // Set welcome message in detected language
+    setMessages([
+      {
+        role: 'assistant',
+        content: t('aiAssistant.welcome'),
+        timestamp: new Date()
+      }
+    ])
 
     // Load saved model preference
     const savedModel = localStorage.getItem('selectedAIModel')
@@ -85,7 +82,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
       setMessages([
         {
           role: 'assistant',
-          content: t(lang, 'aiAssistant.welcome'),
+          content: t('aiAssistant.welcome'),
           timestamp: new Date()
         }
       ])
@@ -120,7 +117,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
         setMessages([
           {
             role: 'assistant',
-            content: t(lang, 'aiAssistant.welcome'),
+            content: t('aiAssistant.welcome'),
             timestamp: new Date()
           }
         ])
@@ -186,7 +183,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
     } catch (error) {
       const errorMessage = {
         role: 'assistant',
-        content: `❌ ${t(lang, 'aiAssistant.error')}`,
+        content: `❌ ${t('aiAssistant.error')}`,
         timestamp: new Date(),
         isError: true
       }
@@ -213,7 +210,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
               <button
                 onClick={onBack}
                 className="p-1.5 sm:p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
-                title={t(lang, 'common.back')}
+                title={t('common.back')}
               >
                 <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
@@ -235,7 +232,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                 <button
                   onClick={() => setShowModelSelector(!showModelSelector)}
                   className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
-                  title="Model Seç"
+                  title={t('aiAssistant.selectModel')}
                 >
                   <span className="text-2xl">{AI_MODELS[selectedModel]?.icon}</span>
                   <span className="hidden lg:inline font-medium">{AI_MODELS[selectedModel]?.name}</span>
@@ -245,18 +242,18 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                 {showModelSelector && (
                   <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl z-50 overflow-hidden">
                     <div className="p-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white">
-                      <h3 className="font-bold">AI Model Seç</h3>
+                      <h3 className="font-bold">{t('aiAssistant.selectModel')}</h3>
                       <p className="text-xs text-purple-100">
                         {availableModels.length > 0
-                          ? `${availableModels.length} model mevcut`
-                          : 'Modeller yükleniyor...'}
+                          ? t('aiAssistant.modelsAvailable', { count: availableModels.length })
+                          : t('aiAssistant.loadingModels')}
                       </p>
                     </div>
                     <div className="max-h-96 overflow-y-auto">
                       {availableModels.length === 0 ? (
                         <div className="p-8 text-center text-gray-500">
                           <Loader className="w-8 h-8 animate-spin mx-auto mb-2" />
-                          <p>Modeller yükleniyor...</p>
+                          <p>{t('aiAssistant.loadingModels')}</p>
                         </div>
                       ) : (
                         availableModels.map(modelId => {
@@ -278,7 +275,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
                                   <div className="flex items-center justify-between">
                                     <h4 className="font-semibold text-gray-900">{model.name}</h4>
                                     {selectedModel === modelId && (
-                                      <span className="text-xs bg-purple-500 text-white px-2 py-1 rounded-full">Seçili</span>
+                                      <span className="text-xs bg-purple-500 text-white px-2 py-1 rounded-full">{t('common.selected')}</span>
                                     )}
                                   </div>
                                   <p className="text-sm text-gray-600 mt-1">{model.description}</p>
@@ -300,10 +297,10 @@ export default function AIAssistantPage({ currentUser, onBack }) {
               <button
                 onClick={() => setShowHistory(!showHistory)}
                 className="flex items-center space-x-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
-                title="Konuşma Geçmişi"
+                title={t('aiAssistant.conversationHistory')}
               >
                 <MessageSquare className="w-5 h-5" />
-                <span className="hidden sm:inline">Geçmiş</span>
+                <span className="hidden sm:inline">{t('aiAssistant.history')}</span>
                 {conversations.length > 0 && (
                   <span className="px-2 py-0.5 bg-white bg-opacity-30 rounded-full text-xs font-bold">
                     {conversations.length}
@@ -320,7 +317,7 @@ export default function AIAssistantPage({ currentUser, onBack }) {
               </button>
               <div className="flex items-center space-x-2">
                 <div className={`w-3 h-3 rounded-full ${isHealthy ? 'bg-green-400' : 'bg-red-400'} animate-pulse`} />
-                <span className="text-sm hidden md:inline">{isHealthy ? t(lang, 'aiAssistant.online') : t(lang, 'aiAssistant.offline')}</span>
+                <span className="text-sm hidden md:inline">{isHealthy ? t('aiAssistant.online') : t('aiAssistant.offline')}</span>
               </div>
             </div>
           </div>
@@ -340,41 +337,30 @@ export default function AIAssistantPage({ currentUser, onBack }) {
               <Bot className="w-12 h-12 text-white" />
             </div>
 
-            <h2 className="text-3xl sm:text-5xl font-black text-gray-900 mb-6 tracking-tight">
-              AI Asistanı Geliştiriliyor 🤖
-            </h2>
-
             <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto leading-relaxed">
-              FRC takımlarına özel, teknik dökümantasyon analizi yapabilen ve parça/kod tavsiyeleri veren
-              akıllı asistanımız çok yakında hizmetinizde olacak.
+              {lang === 'tr'
+                ? 'FRC takımlarına özel, teknik dökümantasyon analizi yapabilen ve parça/kod tavsiyeleri veren akıllı asistanımız çok yakında hizmetinizde olacak.'
+                : 'Our smart assistant, specially designed for FRC teams, capable of analyzing technical documentation and providing part/code recommendations, will be available soon.'}
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
               <div className="flex items-center space-x-2 px-6 py-3 bg-purple-50 text-purple-700 rounded-full font-bold text-sm border border-purple-100 uppercase tracking-widest">
                 <Sparkles className="w-4 h-4" />
-                <span>Modern LLM Modelleri</span>
+                <span>Modern LLM Models</span>
               </div>
               <div className="flex items-center space-x-2 px-6 py-3 bg-blue-50 text-blue-700 rounded-full font-bold text-sm border border-blue-100 uppercase tracking-widest">
                 <MessageSquare className="w-4 h-4" />
-                <span>Teknik Destek</span>
+                <span>Technical Support</span>
               </div>
-            </div>
-
-            <div className="inline-flex items-center space-x-2 px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold shadow-lg opacity-80 cursor-not-allowed">
-              <span className="relative flex h-3 w-3 mr-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
-              </span>
-              Çok Yakında Açılacak
             </div>
 
             <div className="mt-12 pt-8 border-t border-gray-100">
               <button
                 onClick={onBack}
-                className="text-gray-500 hover:text-purple-600 font-bold transition-colors flex items-center mx-auto space-x-2"
+                className="inline-flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-bold transition-all hover:from-purple-700 hover:to-indigo-700 shadow-lg hover:shadow-xl"
               >
                 <ArrowLeft className="w-5 h-5" />
-                <span>Geri Dön</span>
+                <span>{t('common.backToMenu')}</span>
               </button>
             </div>
           </div>
