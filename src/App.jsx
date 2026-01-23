@@ -709,7 +709,8 @@ function App() {
                         <span>{memberCount} üye</span>
                       </div>
 
-                      {team.members.length > 0 && (
+                      {/* Üyeler sadece takım üyelerine görünür */}
+                      {team.members.length > 0 && isMemberOfTeam && (
                         <div className="pt-2 border-t border-gray-100">
                           <p className="text-xs font-semibold text-gray-500 mb-2">ÜYELER</p>
                           <div className="flex flex-wrap gap-2">

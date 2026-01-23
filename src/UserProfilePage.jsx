@@ -8,6 +8,7 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
   const [profile, setProfile] = useState(null)
   const [stats, setStats] = useState(null)
   const [userTeams, setUserTeams] = useState([])
+  const [displayUser, setDisplayUser] = useState(null) // Görüntülenen kullanıcı bilgileri
   const [isEditing, setIsEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -39,18 +40,23 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
   const loadProfile = async () => {
     try {
       setLoading(true)
-      const [profileData, statsData, teamsData] = await Promise.all([
+      const [profileData, statsData, teamsData, usersData] = await Promise.all([
         userProfileAPI.get(userId),
         userProfileAPI.getStats(userId),
-        teamAPI.getAll()
+        teamAPI.getAll(),
+        userAPI.getAll()
       ])
 
       setProfile(profileData)
       setStats(statsData)
 
+      // Görüntülenen kullanıcıyı bul
+      const targetUser = usersData.find(u => u.id === userId)
+      setDisplayUser(targetUser || currentUser)
+
       // Filter user's teams
       const myTeams = teamsData.filter(team =>
-        team.members?.some(m => m.id === userId)
+        team.members?.some(m => m.id === userId) || team.members?.includes(userId)
       )
       setUserTeams(myTeams)
 
@@ -66,7 +72,9 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
         graduation_year: profileData.graduation_year || new Date().getFullYear()
       })
     } catch (error) {
-      console.error('Profil yüklenemedi:', error)
+      console.error('Profil yüklenmedi:', error)
+      // Hata durumunda currentUser'u kullan
+      setDisplayUser(currentUser)
     } finally {
       setLoading(false)
     }
@@ -202,19 +210,21 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
               <div className="text-center">
                 {/* Avatar */}
                 <div className="w-32 h-32 mx-auto mb-4 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-4xl font-bold">
-                  {currentUser?.username?.charAt(0).toUpperCase()}
+                  {displayUser?.username?.charAt(0).toUpperCase() || '?'}
                 </div>
 
                 {/* Username */}
                 <h2 className="text-2xl font-bold text-gray-900 mb-1">
-                  {currentUser?.username}
+                  {displayUser?.username || 'Kullanıcı'}
                 </h2>
 
-                {/* Email */}
-                <div className="flex items-center justify-center text-gray-600 mb-3">
-                  <Mail className="w-4 h-4 mr-2" />
-                  <span className="text-sm">{currentUser?.email}</span>
-                </div>
+                {/* Email - Sadece kendi profilinde göster */}
+                {isOwnProfile && displayUser?.email && (
+                  <div className="flex items-center justify-center text-gray-600 mb-3">
+                    <Mail className="w-4 h-4 mr-2" />
+                    <span className="text-sm">{displayUser.email}</span>
+                  </div>
+                )}
 
                 {/* Role */}
                 <div className="inline-flex items-center px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full text-sm font-medium mb-4">
@@ -475,8 +485,8 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <button
                       onClick={() => setLanguage('tr')}
                       className={`flex-1 flex items-center justify-center space-x-2 px-4 py-3 rounded-xl border-2 transition-all font-bold ${language === 'tr'
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md'
-                          : 'border-gray-200 hover:border-indigo-300 text-gray-600'
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md'
+                        : 'border-gray-200 hover:border-indigo-300 text-gray-600'
                         }`}
                     >
                       <span className="text-2xl">🇹🇷</span>
@@ -485,8 +495,8 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
                     <button
                       onClick={() => setLanguage('en')}
                       className={`flex-1 flex items-center justify-center space-x-2 px-4 py-3 rounded-xl border-2 transition-all font-bold ${language === 'en'
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md'
-                          : 'border-gray-200 hover:border-indigo-300 text-gray-600'
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md'
+                        : 'border-gray-200 hover:border-indigo-300 text-gray-600'
                         }`}
                     >
                       <span className="text-2xl">🇺🇸</span>
