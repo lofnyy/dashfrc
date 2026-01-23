@@ -34,6 +34,8 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
   useEffect(() => {
     if (userId) {
       loadProfile()
+    } else {
+      setLoading(false)
     }
   }, [userId])
 
@@ -148,6 +150,24 @@ export default function UserProfilePage({ currentUser, onBack, viewingUserId = n
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
           <p className="text-gray-600">{t('profile.loading')}</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!userId) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center">
+        <div className="text-center p-8 bg-white rounded-2xl shadow-xl max-w-md mx-4">
+          <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Giriş Yapmalısınız</h2>
+          <p className="text-gray-600 mb-6">Profil sayfasını görüntülemek için lütfen giriş yapın.</p>
+          <button
+            onClick={onBack}
+            className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors"
+          >
+            Ana Sayfaya Dön
+          </button>
         </div>
       </div>
     )

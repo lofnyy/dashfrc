@@ -829,7 +829,7 @@ function App() {
           </span>
         </button>
         <button
-          onClick={() => setViewMode('profile')}
+          onClick={() => currentUser ? setViewMode('profile') : setShowLoginModal(true)}
           className={`flex flex-col items-center p-2 rounded-xl transition-colors ${viewMode === 'profile' ? 'text-indigo-600 bg-indigo-50' : 'text-gray-500'}`}
         >
           <User className="w-6 h-6" />
