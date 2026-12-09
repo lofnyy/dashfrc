@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Gizli ayarlar
+.env
+.env.*
+!.env.example
